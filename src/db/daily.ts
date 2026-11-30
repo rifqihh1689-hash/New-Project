@@ -1,4 +1,5 @@
-import { isAllowedOnDayType } from '../domain/dayType'
+import { autoDayType, isAllowedOnDayType } from '../domain/dayType'
+import { chapterOn } from '../domain/ritme'
 import { applyMinutes } from '../domain/habitGrid'
 import { detectPatientIdentity } from '../domain/phi'
 import { addDays, weekStart } from '../domain/time'
@@ -39,7 +40,13 @@ export async function setEnergy(date: ISODate, energy: Day['energy'] | null): Pr
  * Memilih tipe hari. Saat pasca-jaga, tugas yang belum selesai dan bukan pemulihan pindah ke besok.
  * Mengembalikan ID tugas yang dipindah (untuk tombol Urungkan).
  */
-export async function setDayType(date: ISODate, type: DayType | null, jagaShift?: JagaShift | null): Promise<string[]> {
+export async function setDayType(
+  date: ISODate,
+  type: DayType | null,
+  jagaShift?: JagaShift | null,
+  /** Diisi otomatis (bukan pilihan pengguna). */
+  auto = false,
+): Promise<string[]> {
   let moved: string[] = []
   const roles = await loadRoles()
   const recovery = new Set(roles.filter((r) => r.recovery).map((r) => r.id))
@@ -47,6 +54,7 @@ export async function setDayType(date: ISODate, type: DayType | null, jagaShift?
     // Shift hanya berarti di hari jaga: pindah ke tipe lain menghapusnya; memilih Jaga tanpa shift tidak menebak.
     await putDay(date, (day) => ({
       type,
+      typeAuto: auto,
       jagaShift: type === 'jaga' ? (jagaShift === undefined ? day.jagaShift : (jagaShift ?? undefined)) : undefined,
     }))
     if (type !== 'pasca') return
@@ -58,6 +66,28 @@ export async function setDayType(date: ISODate, type: DayType | null, jagaShift?
     moved = toMove.map((t) => t.id)
   })
   return moved
+}
+
+/**
+ * Mengisi tipe hari otomatis untuk hari-hari yang masih bisa diisi mundur (tanpa pilihan, tanpa hasil beku):
+ * stase pada hari kerja selama ada stase berjalan, libur pada hari Minggu. Pilihan pengguna, termasuk membatalkan
+ * pilihan, tidak pernah ditimpa. Mengembalikan tanggal yang diisi.
+ */
+export async function autoFillDayTypes(today: ISODate): Promise<ISODate[]> {
+  const rules = rulesOf(await loadProfile())
+  const from = addDays(today, -rules.backfillDays)
+  const [chapters, days] = await Promise.all([db.chapters.toArray(), db.days.where('date').between(from, today, true, true).toArray()])
+  const byDate = new Map(days.map((d) => [d.date, d]))
+  const filled: ISODate[] = []
+  for (let date = from; date <= today; date = addDays(date, 1)) {
+    const day = byDate.get(date)
+    if (day?.type || day?.typeAuto !== undefined || day?.frozen) continue
+    const type = autoDayType(date, !!chapterOn(chapters, date))
+    if (!type) continue
+    await setDayType(date, type, undefined, true)
+    filled.push(date)
+  }
+  return filled
 }
 
 export const setSleep = (date: ISODate, sleepNight: number | null, nap: number) =>
@@ -218,7 +248,7 @@ export async function loadDaySnapshot(date: ISODate, today: ISODate): Promise<Da
     db.tentirSessions.where('date').equals(date).toArray(),
   ])
   const rules = rulesOf(profile)
-  const rows = dailyRows(date, day?.type ?? null, tasks, habits, logs, roles, sessions, rules.workEndLimit)
+  const rows = dailyRows(date, day?.type ?? null, tasks, habits, logs, roles, sessions, rules.workEndLimit, day?.jagaShift ?? null)
   const prevType = carryType(prev)
   const result = day?.frozen ?? computeDay(toDayInput(day ?? null, prevType, rows), rules, { final: isLocked(date, today, rules) })
   return { date, day: day ?? null, prevType, rows, result, frozen: !!day?.frozen, rules }

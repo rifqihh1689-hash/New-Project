@@ -1,4 +1,4 @@
-import { carryType } from './jaga'
+import { carryType, type JagaShift } from './jaga'
 import type { Day, DayResult, DayType, Habit, HabitLog, ISODate, Role, Task, TentirSession, XpRules, XpSize } from '../types'
 import { dayTentir } from './tentir'
 import { addDays, weekStart } from './time'
@@ -55,6 +55,7 @@ export function dailyRows(
   roles: Role[],
   sessions: Pick<TentirSession, 'date' | 'start' | 'hours'>[] = [],
   workEndLimit: string | null = '21.00',
+  jagaShift: JagaShift | null = null,
 ): DailyRow[] {
   const recovery = new Set(roles.filter((r) => r.recovery).map((r) => r.id))
   const logMap = new Map(logs.filter((l) => l.date === date).map((l) => [l.habitId, l.done]))
@@ -69,7 +70,7 @@ export function dailyRows(
     important: t.important,
     task: t,
   }))
-  const habitRows: DailyRow[] = habitsForDay(withWorkEndRule(habits, workEndLimit), date, type).map((h) => {
+  const habitRows: DailyRow[] = habitsForDay(withWorkEndRule(habits, workEndLimit), date, type, jagaShift).map((h) => {
     const row: DailyRow = {
       kind: 'habit',
       id: h.id,
@@ -169,6 +170,7 @@ export function computeResults(
       roles,
       sessionsByDate.get(day.date) ?? [],
       rules.workEndLimit,
+      day.jagaShift ?? null,
     )
     results.set(day.date, computeDay(toDayInput(day, prevType, rows), rules, { final: isLocked(day.date, today, rules) }))
   }

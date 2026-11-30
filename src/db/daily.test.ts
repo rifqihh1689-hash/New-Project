@@ -3,6 +3,7 @@ import { resetDatabase } from '../test/db-utils'
 import { db } from './db'
 import {
   addHabitMinutes,
+  autoFillDayTypes,
   addTask,
   loadAllResults,
   loadDaySnapshot,
@@ -17,7 +18,7 @@ import {
   updateTask,
 } from './daily'
 import { DEFAULT_ROLES } from './defaults'
-import { loadRoles, saveRole } from './structure'
+import { loadRoles, saveChapter, saveRole } from './structure'
 
 const TODAY = '2026-11-05'
 
@@ -176,5 +177,52 @@ describe('subtugas', () => {
     await expect(updateTask(t.id, { subtasks: [{ id: 's3', title: 'Cek lab Ny. Siti', done: false }] })).rejects.toBeInstanceOf(
       PatientIdentityError,
     )
+  })
+})
+
+describe('tipe hari otomatis', () => {
+  // Kamis 3 Des 2026 sebagai "hari ini": bawaan jendela isi mundur 1 hari = Rabu 2 – Kamis 3 Des.
+  const now = '2026-12-03'
+  const chapter = {
+    id: 'ch_tht',
+    name: 'THT',
+    start: '2026-11-23',
+    end: '2026-12-20',
+    weight: 'ringan' as const,
+    masuk: '08.00',
+    pulang: '15.00',
+    createdAt: 1,
+    updatedAt: 1,
+  }
+  const typeOf = async (d: string) => (await db.days.get(`#day:${d}`))?.type ?? null
+
+  it('mengisi stase di hari kerja selama ada stase berjalan, dan menandainya otomatis', async () => {
+    await saveChapter(chapter)
+    const filled = await autoFillDayTypes(now)
+    expect(filled).toEqual(['2026-12-02', '2026-12-03'])
+    expect(await typeOf('2026-12-03')).toBe('stase')
+    expect((await db.days.get('#day:2026-12-03'))?.typeAuto).toBe(true)
+  })
+
+  it('tidak mengisi tanpa stase, di Sabtu, atau setelah dipilih/dibatalkan sendiri; Minggu → libur', async () => {
+    expect(await autoFillDayTypes(now)).toEqual([]) // tanpa stase berjalan
+    await saveChapter(chapter)
+    await setDayType('2026-12-02', 'jaga') // pilihan sendiri tidak ditimpa
+    await setDayType('2026-12-03', 'stase')
+    await setDayType('2026-12-03', null) // dibatalkan sendiri: tidak diisi lagi
+    await autoFillDayTypes(now)
+    expect(await typeOf('2026-12-02')).toBe('jaga')
+    expect(await typeOf('2026-12-03')).toBeNull()
+    // Sabtu 5 & Minggu 6 Des.
+    await autoFillDayTypes('2026-12-05')
+    expect(await typeOf('2026-12-05')).toBeNull()
+    await autoFillDayTypes('2026-12-06')
+    expect(await typeOf('2026-12-06')).toBe('libur')
+  })
+
+  it('aman diulang', async () => {
+    await saveChapter(chapter)
+    await autoFillDayTypes(now)
+    expect(await autoFillDayTypes(now)).toEqual([])
   })
 })

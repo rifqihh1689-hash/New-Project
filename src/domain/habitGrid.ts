@@ -1,4 +1,5 @@
 import type { DayType, Habit, HabitLog, ISODate, WorkEnd, XpRules } from '../types'
+import type { JagaShift } from './jaga'
 import { addDays, weekday } from './time'
 import { habitsForDay, isItemDone, isLocked } from './xp'
 
@@ -7,6 +8,7 @@ export interface DayInfo {
   sleepNight: number | null
   nap: number
   workEnd: WorkEnd | null
+  jagaShift?: JagaShift | null
 }
 
 export interface HabitCell {
@@ -38,7 +40,7 @@ const EMPTY_DAY: DayInfo = { type: null, sleepNight: null, nap: 0, workEnd: null
  * sudah dibekukan sehingga tidak berubah (UI memberi tahu).
  */
 export function habitCell(
-  habit: Pick<Habit, 'active' | 'dayTypes' | 'weekdays' | 'kind' | 'size'>,
+  habit: Pick<Habit, 'active' | 'dayTypes' | 'weekdays' | 'kind' | 'size'> & { id?: string },
   date: ISODate,
   day: DayInfo | undefined,
   log: Pick<HabitLog, 'done' | 'minutes'> | undefined,
@@ -46,7 +48,7 @@ export function habitCell(
   rules: XpRules,
 ): HabitCell {
   const info = day ?? EMPTY_DAY
-  const applies = info.type ? habitsForDay([{ ...habit, active: true }], date, info.type).length > 0 : null
+  const applies = info.type ? habitsForDay([{ ...habit, active: true }], date, info.type, info.jagaShift).length > 0 : null
   const auto = habit.kind === 'sleep' || habit.kind === 'workend'
   const done = auto ? isItemDone({ id: '', size: habit.size, done: false, recovery: true, kind: habit.kind }, info, rules) : !!log?.done
   const locked = isLocked(date, today, rules)

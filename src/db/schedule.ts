@@ -6,6 +6,7 @@ import { addDays, isValidISODate, weekDates, weekStart, wibMinutes } from '../do
 import { planRunWeek, readiness, runsOf } from '../domain/training'
 import {
   busyOf,
+  DEFAULT_TRAINING_SCHEDULE,
   planWeek,
   plannedId,
   plannedIssue,
@@ -179,7 +180,8 @@ export async function undoWeekPlan(change: PlanChange): Promise<void> {
 export async function ensureWeekPlan(today: ISODate, nowMinutes?: number | null): Promise<boolean> {
   const profile = await loadProfile()
   const monday = weekStart(today)
-  if (!profile.trainingSchedule?.auto || profile.trainingSchedule.lastAutoWeek === monday) return false
+  const auto = profile.trainingSchedule?.auto ?? DEFAULT_TRAINING_SCHEDULE.auto
+  if (!auto || profile.trainingSchedule?.lastAutoWeek === monday) return false
   await applyWeekPlan(today, nowMinutes)
   await updateProfile({ trainingSchedule: { ...profile.trainingSchedule, lastAutoWeek: monday } })
   return true

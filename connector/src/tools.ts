@@ -273,6 +273,7 @@ const getSummary: ToolDef = {
         base.roles,
         d.sessions,
         base.rules.workEndLimit,
+        day?.jagaShift ?? null,
       )
       const sleep = day ? sleepTotal(day.sleepNight, day.nap, base.rules) : null
       if (sleep != null && day?.type !== 'jaga') sleeps.push(sleep)

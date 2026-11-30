@@ -19,6 +19,12 @@ export const isWeekend = (date: ISODate) => weekday(date) === 0 || weekday(date)
  */
 export const isWeekendJaga = (date: ISODate, shift: JagaShift | null | undefined) => isWeekend(date) || !!shift
 
+/**
+ * Jaga yang punya tidur sore sebelum berangkat (habit "Tidur sore pra-jaga"): jaga malam, atau shift belum dipilih
+ * di akhir pekan. Tidak ada di jaga hari kerja (15.00 sepulang stase) maupun jaga pagi.
+ */
+export const jagaHasNap = (date: ISODate, shift: JagaShift | null | undefined) => shift !== 'pagi' && isWeekendJaga(date, shift)
+
 /** Rentang jaga hari kerja untuk teks. */
 export const JAGA_HARI_KERJA_RANGE = '15.00–07.00'
 

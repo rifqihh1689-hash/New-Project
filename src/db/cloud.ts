@@ -1,4 +1,5 @@
 import { useObservable } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
 import { CLOUD_URL, db } from './db'
 
 export type SyncMode = 'lokal' | 'belum-masuk' | 'menyinkron' | 'tersinkron' | 'offline' | 'galat'
@@ -7,6 +8,43 @@ export interface SyncInfo {
   mode: SyncMode
   label: string
   email: string | null
+  /** Kapan terakhir tersinkron di perangkat ini (ms); `null` bila belum pernah tercatat. */
+  lastSyncedAt: number | null
+  /** Jam sekarang (ms), diperbarui tiap menit supaya "x mnt lalu" tidak membeku. */
+  now: number
+}
+
+const LAST_SYNC_KEY = 'qawwam:terakhir-sinkron'
+
+const readLastSync = (): number | null => {
+  try {
+    const n = Number(localStorage.getItem(LAST_SYNC_KEY))
+    return Number.isFinite(n) && n > 0 ? n : null
+  } catch {
+    return null
+  }
+}
+
+/** "baru saja", "5 mnt lalu", "3 j lalu", "2 hari lalu". */
+export function formatAgo(ms: number): string {
+  const m = Math.max(0, Math.round(ms / 60_000))
+  if (m < 1) return 'baru saja'
+  if (m < 60) return `${m} mnt lalu`
+  if (m < 48 * 60) return `${Math.round(m / 60)} j lalu`
+  return `${Math.round(m / 1440)} hari lalu`
+}
+
+/**
+ * Peringatan yang perlu terlihat jelas (bukan sekadar titik kecil): belum masuk akun berarti data hanya ada di
+ * perangkat ini; sinkron gagal; atau sudah lebih dari 24 jam tidak tersinkron. `null` bila tidak ada yang perlu dilaporkan.
+ */
+export function syncWarning(mode: SyncMode, lastSyncedAt: number | null, now: number): string | null {
+  if (mode === 'belum-masuk')
+    return 'Belum masuk akun: data hanya ada di perangkat ini dan tidak muncul di perangkat lain. Safari dan ikon di layar utama menyimpan data terpisah.'
+  if (mode === 'galat') return 'Sinkron gagal. Data tetap aman di perangkat ini; coba lagi dari Setelan.'
+  if ((mode === 'offline' || mode === 'menyinkron') && lastSyncedAt && now - lastSyncedAt > 24 * 3_600_000)
+    return `Terakhir sinkron ${formatAgo(now - lastSyncedAt)}. Perubahan di perangkat lain mungkin belum masuk.`
+  return null
 }
 
 const LABELS: Record<SyncMode, string> = {
@@ -21,8 +59,18 @@ const LABELS: Record<SyncMode, string> = {
 /** Status sinkron untuk ditampilkan di sidebar / Setelan. */
 export function useSyncInfo(): SyncInfo {
   const user = useObservable(db.cloud.currentUser)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000)
+    return () => clearInterval(t)
+  }, [])
   const state = useObservable(db.cloud.syncState)
-  if (!CLOUD_URL) return { mode: 'lokal', label: LABELS.lokal, email: null }
+  const synced = !!CLOUD_URL && !!user?.isLoggedIn && state?.phase === 'in-sync'
+  useEffect(() => {
+    if (synced) localStorage.setItem(LAST_SYNC_KEY, String(Date.now()))
+  }, [synced])
+  const lastSyncedAt = readLastSync()
+  if (!CLOUD_URL) return { mode: 'lokal', label: LABELS.lokal, email: null, lastSyncedAt, now }
   const email = user?.isLoggedIn ? (user.email ?? user.userId ?? null) : null
   let mode: SyncMode
   if (!user?.isLoggedIn) mode = 'belum-masuk'
@@ -30,7 +78,7 @@ export function useSyncInfo(): SyncInfo {
   else if (state.phase === 'error' || state.status === 'error') mode = 'galat'
   else if (state.phase === 'in-sync') mode = 'tersinkron'
   else mode = 'menyinkron'
-  return { mode, label: LABELS[mode], email }
+  return { mode, label: LABELS[mode], email, lastSyncedAt, now }
 }
 
 export async function login(): Promise<void> {

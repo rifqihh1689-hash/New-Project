@@ -2,7 +2,7 @@ import { Download, LogIn, LogOut, RefreshCw } from 'lucide-react'
 import { PageTop } from '../../components/PageTop'
 import { useToast } from '../../components/toast-context'
 import { backupFileName, createBackup } from '../../db/backup'
-import { login, logout, syncNow, useSyncInfo } from '../../db/cloud'
+import { formatAgo, login, logout, syncNow, useSyncInfo } from '../../db/cloud'
 import { CLOUD_URL } from '../../db/db'
 import type { ThemePreference } from '../../types'
 import { SyncDot } from '../nav/SyncBadge'
@@ -60,6 +60,9 @@ export function SettingsPage() {
             <span className="flex-1">
               {sync.label}
               {sync.email && <span className="block text-muted">{sync.email}</span>}
+              {sync.lastSyncedAt && sync.email && (
+                <span className="block text-muted">Terakhir sinkron {formatAgo(sync.now - sync.lastSyncedAt)}</span>
+              )}
             </span>
           </div>
           {CLOUD_URL ? (

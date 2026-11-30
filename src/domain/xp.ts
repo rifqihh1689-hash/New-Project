@@ -1,7 +1,11 @@
 import type { DayResult, DayType, Habit, WorkEnd, XpRules, XpSize } from '../types'
 import { effectiveDayType } from './dayType'
+import { jagaHasNap, type JagaShift } from './jaga'
 import { sleepMultiplier, sleepTotal } from './sleep'
 import { weekday } from './time'
+
+/** Habit bawaan "Tidur sore pra-jaga". */
+export const JAGA_NAP_HABIT = '#habit:jaga-nap'
 
 /** Satu baris di daftar harian: tugas atau habit. */
 export interface DayItem {
@@ -121,14 +125,20 @@ export function itemXp(size: XpSize, effType: DayType | null, totalItems: number
 }
 
 /** Habit yang berlaku pada tanggal & tipe hari tertentu. */
-export function habitsForDay<T extends Pick<Habit, 'active' | 'dayTypes' | 'weekdays'>>(
+export function habitsForDay<T extends Pick<Habit, 'active' | 'dayTypes' | 'weekdays'> & { id?: string }>(
   habits: T[],
   date: string,
   type: DayType | null,
+  /** Shift jaga hari itu: habit tidur sore pra-jaga tidak berlaku di jaga hari kerja atau jaga pagi. */
+  jagaShift?: JagaShift | null,
 ): T[] {
   if (!type) return []
   const wd = weekday(date)
-  return habits.filter((h) => h.active && h.dayTypes.includes(type) && (h.weekdays.length === 0 || h.weekdays.includes(wd)))
+  const noNap = type === 'jaga' && !jagaHasNap(date, jagaShift)
+  return habits.filter(
+    (h) =>
+      h.active && h.dayTypes.includes(type) && (h.weekdays.length === 0 || h.weekdays.includes(wd)) && !(noNap && h.id === JAGA_NAP_HABIT),
+  )
 }
 
 /** Hari lewat jendela isi mundur dikunci dan dibekukan. */

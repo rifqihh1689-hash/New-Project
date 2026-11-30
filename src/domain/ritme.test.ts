@@ -80,3 +80,37 @@ describe('kalimat pembuka ikut jam pulang', () => {
     expect(headline({ ...base, pulang: null })).toBe('Hari stase. Setelah pulang, qailulah dulu sebelum tentir.')
   })
 })
+
+describe('ritme setelah stase ikut jam pulang', () => {
+  const at = (pulang: string) =>
+    effectiveRitme('stase', DEFAULT_RITME, { name: 'THT', masuk: '08.00', pulang })
+      .filter((s) => !s.work)
+      .map((s) => `${s.time} ${s.title}`)
+
+  it('pulang lebih lambat dari template: qailulah & blok belajar bergeser, tentir & batas kerja tetap', () => {
+    const base = at('14.00') // sama dengan template: tidak berubah
+    expect(base).toContain('14.30 Qailulah')
+    expect(base).toContain('16.00 Blok belajar')
+    const tht = at('15.00')
+    expect(tht).toContain('15.30 Qailulah')
+    expect(tht).toContain('17.00 Blok belajar')
+    expect(tht).toContain('19.00 Tentir')
+    expect(tht).toContain('21.00 Berhenti kerja')
+    expect(tht).not.toContain('14.30 Qailulah')
+  })
+
+  it('pulang lebih awal: ikut maju', () => {
+    expect(at('13.00')).toContain('13.30 Qailulah')
+  })
+
+  it('tidak mengubah hari jaga atau tanpa stase berjalan', () => {
+    const jaga = effectiveRitme(
+      'jaga',
+      DEFAULT_RITME,
+      { name: 'THT', masuk: '08.00', pulang: '15.00' },
+      { shift: null, date: '2026-12-03' },
+    )
+    expect(jaga.find((s) => s.title === 'Jaga malam')?.time).toBe('15.00')
+    expect(effectiveRitme('stase', DEFAULT_RITME).find((s) => s.title === 'Qailulah')?.time).toBe('14.30')
+  })
+})

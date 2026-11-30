@@ -177,6 +177,9 @@ export function Hero({ data }: { data: BerandaData }) {
         variant="segmented"
         className="relative mt-3.5 md:mt-4 lg:max-w-[560px]"
       />
+      {type && data.snap.day?.typeAuto && (
+        <p className="relative mt-1.5 text-xs text-faint lg:max-w-[560px]">Terisi otomatis dari jadwal. Ketuk tipe lain bila berbeda.</p>
+      )}
     </section>
   )
 }

@@ -5,6 +5,7 @@ import { headline } from './headline'
 import { jagaChanges } from './calendar'
 import { carryType, isWeekend, isWeekendJaga, jagaLabel, JAGA_PAGI_RITME } from './jaga'
 import { effectiveRitme } from './ritme'
+import { habitsForDay, JAGA_NAP_HABIT } from './xp'
 
 const chapter = { name: 'Stase DV', masuk: '07.00', pulang: '14.00' }
 const ritme = (type: 'jaga' | 'stase', shift: 'pagi' | 'malam' | null, date: string) =>
@@ -114,5 +115,18 @@ describe('jaga pagi & malam', () => {
       jagaShift: 'malam' as const,
     }
     expect(headline({ ...base, jagaFromStase: true })).toMatch(/Jaga 15\.00 sampai 07\.00.*Tidak ada tidur sore/)
+  })
+
+  it('habit tidur sore pra-jaga: hanya jaga malam/belum dipilih di akhir pekan atau tanggal merah', () => {
+    const habits = [
+      { id: JAGA_NAP_HABIT, active: true, dayTypes: ['jaga' as const], weekdays: [] },
+      { id: 'lain', active: true, dayTypes: ['jaga' as const], weekdays: [] },
+    ]
+    const ids = (date: string, shift: 'pagi' | 'malam' | null) => habitsForDay(habits, date, 'jaga', shift).map((h) => h.id)
+    expect(ids('2026-12-03', null)).toEqual(['lain']) // Kamis biasa: 15.00 sepulang stase, tanpa tidur sore
+    expect(ids('2026-12-05', 'pagi')).toEqual(['lain'])
+    expect(ids('2026-12-05', 'malam')).toEqual([JAGA_NAP_HABIT, 'lain'])
+    expect(ids('2026-12-05', null)).toEqual([JAGA_NAP_HABIT, 'lain'])
+    expect(ids('2026-12-03', 'malam')).toEqual([JAGA_NAP_HABIT, 'lain']) // tanggal merah, jaga malam
   })
 })

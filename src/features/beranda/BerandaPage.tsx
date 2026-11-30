@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useMediaQuery } from '../../app/useMediaQuery'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
+import { SyncNotice } from '../nav/SyncNotice'
 import { MoneyCard, TentirCard, WeekCard } from './BottomCards'
 import { CloseDayCard } from './CloseDayCard'
 import { EnergyCard } from './EnergyCard'
@@ -36,6 +37,7 @@ export function BerandaPage() {
     <>
       <PageTop title="Beranda" />
       <Hero data={data} />
+      <SyncNotice />
 
       {data.pendingProposals > 0 && (
         <a

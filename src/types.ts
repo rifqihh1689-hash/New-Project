@@ -174,6 +174,8 @@ export interface Day extends CloudFields {
   nap: number
   /** Shift jaga bila tipe hari = jaga: pagi 07.00–19.00 atau malam 19.00–07.00. Kosong = belum dipilih (dianggap malam). */
   jagaShift?: 'pagi' | 'malam'
+  /** `true` = tipe hari diisi otomatis dari jadwal stase; `false` = dipilih (atau dibatalkan) sendiri, tidak diisi otomatis lagi. */
+  typeAuto?: boolean
   /** Energi subjektif hari ini, 1 (habis) – 5 (prima). Tidak masuk XP; hanya untuk melihat pola. */
   energy?: 1 | 2 | 3 | 4 | 5
   workEnd: WorkEnd | null

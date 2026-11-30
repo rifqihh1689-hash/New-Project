@@ -339,6 +339,8 @@ Makan & belanja dan impor jadwal dikerjakan lebih awal (saat Fase 1) karena dimi
 
 Sudah dikerjakan (PR #12–#17): riwayat usulan di balik tombol, daftar panjang tampil 5–10 item dulu, rekap Tentir bulanan & pemasukan bulan ini, tabungan/utang bisa dilipat dengan persentase, saran belanja, buka app lebih cepat.
 
+Sudah dikerjakan (PR #22 dan sesudahnya): jaga hari kerja 15.00–07.00 tanpa shift (tanggal merah memilih shift sendiri), qailulah & blok belajar ikut jam pulang stase, habit tidur sore pra-jaga hanya di jaga malam akhir pekan/tanggal merah, jadwal latihan otomatis menyala bawaan, tipe hari terisi otomatis (stase di hari kerja selama ada stase berjalan, libur di Minggu; Sabtu tidak ditebak; pilihan atau pembatalan sendiri tidak ditimpa, penanda `Day.typeAuto`), spanduk sinkron di Beranda + waktu sinkron terakhir di Setelan.
+
 Belum:
 
 - **Makan ↔ jadwal:** menu hari ini belum muncul di linimasa (hanya di kartu Makan).

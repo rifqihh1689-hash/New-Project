@@ -80,13 +80,18 @@ describe('menyusun jadwal latihan minggu ini', () => {
     await expect(savePlanned({ date: MON, kind: 'beban', start: '16.30', minutes: 0 })).rejects.toBeInstanceOf(ScheduleError)
   })
 
-  it('otomatis tiap minggu: sekali per minggu, hanya bila diaktifkan', async () => {
-    expect(await ensureWeekPlan(MON, null)).toBe(false)
-    await saveTrainingSchedule({ auto: true, strengthPerWeek: 2 })
+  it('otomatis tiap minggu: menyala bawaan, sekali per minggu', async () => {
+    await saveTrainingSchedule({ strengthPerWeek: 2 })
     expect(await ensureWeekPlan(MON, null)).toBe(true)
     expect((await planned()).filter((p) => p.kind === 'beban')).toHaveLength(2)
     expect(await ensureWeekPlan(date(1), null)).toBe(false)
     expect(await ensureWeekPlan(date(7), null)).toBe(true)
+  })
+
+  it('otomatis tiap minggu: patuh bila dimatikan sendiri', async () => {
+    await saveTrainingSchedule({ auto: false })
+    expect(await ensureWeekPlan(MON, null)).toBe(false)
+    expect(await planned()).toHaveLength(0)
   })
 
   it('hari ini: tidak pernah dijadwalkan ke jam yang sudah lewat', async () => {

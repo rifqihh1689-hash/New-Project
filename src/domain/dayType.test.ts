@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayTypeLabel, effectiveDayType, isAllowedOnDayType, isNeutralDayType, suggestDayType } from './dayType'
+import { autoDayType, dayTypeLabel, effectiveDayType, isAllowedOnDayType, isNeutralDayType, suggestDayType } from './dayType'
 
 describe('tipe hari', () => {
   it('pasca-jaga hanya sah bila kemarin jaga, selain itu dihitung stase', () => {
@@ -32,5 +32,12 @@ describe('tipe hari', () => {
     expect(dayTypeLabel('stase')).toBe('Stase')
     expect(dayTypeLabel('stase', { dayTypeLabels: { stase: 'Dinas' } })).toBe('Dinas')
     expect(dayTypeLabel('jaga', { dayTypeLabels: { stase: 'Dinas' } })).toBe('Jaga')
+  })
+
+  it('tipe hari otomatis: stase di hari kerja dengan stase, libur di Minggu, Sabtu tidak ditebak', () => {
+    expect(autoDayType('2026-12-03', true)).toBe('stase') // Kamis
+    expect(autoDayType('2026-12-03', false)).toBeNull()
+    expect(autoDayType('2026-12-05', true)).toBeNull() // Sabtu
+    expect(autoDayType('2026-12-06', false)).toBe('libur') // Minggu
   })
 })

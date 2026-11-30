@@ -2,6 +2,11 @@ import type { Chapter, DayType, ISODate, RitmeSlot } from '../types'
 import { isWeekendJaga, JAGA_HARI_KERJA_START, JAGA_PAGI_RITME, type JagaShift } from './jaga'
 import { parseClock } from './time'
 
+/** Slot setelah stase yang ikut jam pulang hanya sampai sebelum 18.00 (tentir & batas kerja malam tetap). */
+const AFTER_STASE_LIMIT = 18 * 60
+
+const formatSlotClock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`
+
 /** Menit untuk mengurutkan slot: sebelum 03.00 dianggap akhir hari (hari Qawwam berganti 03.00). */
 export function slotOrder(time: string): number {
   const m = parseClock(time) ?? 0
@@ -66,11 +71,17 @@ export function effectiveRitme(
   const weekendJaga = type === 'jaga' && !!jaga?.date && isWeekendJaga(jaga.date, jaga.shift)
   let base = templates[type] ?? []
   if (weekendJaga) base = base.filter((s) => !s.work)
-  const slots = base.map((s) =>
-    s.work && chapter && !s.fixed
-      ? { ...s, time: chapter.masuk || s.time, until: chapter.pulang || s.until, title: s.title === 'Stase' ? chapter.name : s.title }
-      : s,
-  )
+  // Jam pulang stase beda dari template: slot sore setelah stase (qailulah, blok belajar) ikut bergeser.
+  const templateEnd = type === 'stase' ? parseClock(base.find((s) => s.work && !s.fixed)?.until ?? '') : null
+  const shift = chapter?.pulang && templateEnd != null ? (parseClock(chapter.pulang) ?? templateEnd) - templateEnd : 0
+  const slots = base.map((s) => {
+    if (s.work && chapter && !s.fixed)
+      return { ...s, time: chapter.masuk || s.time, until: chapter.pulang || s.until, title: s.title === 'Stase' ? chapter.name : s.title }
+    const t = parseClock(s.time)
+    if (shift && templateEnd != null && t != null && !s.work && !s.fixed && t > templateEnd && t < AFTER_STASE_LIMIT)
+      return { ...s, time: formatSlotClock(Math.min(Math.max(t + shift, 0), AFTER_STASE_LIMIT - 1)) }
+    return s
+  })
   // Jaga di hari kerja: mulai 15.00 (setelah stase) sampai 07.00, tanpa tidur sore.
   if (type === 'jaga' && jaga?.date && !weekendJaga && slots.some((s) => s.work))
     return [

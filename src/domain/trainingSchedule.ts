@@ -26,7 +26,8 @@ export const DEFAULT_TRAINING_SCHEDULE: TrainingScheduleSettings = {
   strengthMinutes: 60,
   timeStase: '16.30',
   timeLibur: '09.30',
-  auto: false,
+  // Menyala bawaan: tanpa ini jadwal berhenti begitu minggu yang disusun Claude/manual habis.
+  auto: true,
 }
 
 const SPLIT_SESSIONS: Record<TrainingSplit, number> = { fullbody: 3, 'atas-bawah': 4, ppl: 3 }

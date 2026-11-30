@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { useRoute, type RouteName } from './app/router'
 import { useToday } from './app/useToday'
 import { ToastProvider } from './components/Toast'
-import { freezeLockedDays } from './db/daily'
+import { autoFillDayTypes, freezeLockedDays } from './db/daily'
 import { runRecurring } from './db/money'
 import { compactProposals } from './db/proposals'
 import { ensureWeekPlan } from './db/schedule'
@@ -96,11 +96,11 @@ function Shell() {
 
   // Hari yang lewat jendela isi mundur dibekukan saat app dibuka dan saat hari berganti.
   useEffect(() => {
+    // Hari stase & Minggu terisi sendiri; pilihan pengguna tidak ditimpa. Jadwal latihan disusun setelahnya.
+    void autoFillDayTypes(today).then(() => ensureWeekPlan(today))
     void freezeLockedDays(today)
     // Transaksi berulang yang jatuh tempo dicatat otomatis (ID deterministik, aman di banyak perangkat).
     void runRecurring(today)
-    // Jadwal latihan minggu ini disusun sekali per minggu bila "otomatis" diaktifkan di Latihan.
-    void ensureWeekPlan(today)
     // Riwayat usulan lama diringkas supaya tidak menumpuk (judul & hasil tetap).
     void compactProposals()
   }, [today])

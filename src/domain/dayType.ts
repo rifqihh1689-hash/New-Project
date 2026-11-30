@@ -31,6 +31,16 @@ export function suggestDayType(date: string, prevType: DayType | null): DayType 
   return 'stase'
 }
 
+/**
+ * Tipe hari yang aman diisi otomatis (tanpa menunggu dipilih): Senin–Jumat selama ada stase berjalan → stase,
+ * Minggu → libur. Sabtu, hari setelah jaga, dan hari tanpa stase tidak ditebak (`null`).
+ */
+export function autoDayType(date: string, inChapter: boolean): DayType | null {
+  const wd = weekday(date)
+  if (wd === 0) return 'libur'
+  return inChapter && wd !== 6 ? 'stase' : null
+}
+
 /** Jaga dan pasca-jaga tidak pernah memutus streak. */
 export function isNeutralDayType(type: DayType | null): boolean {
   return type === 'jaga' || type === 'pasca'

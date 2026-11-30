@@ -105,7 +105,7 @@ export async function saveWorkout(input: Omit<Workout, 'id' | 'createdAt' | 'upd
   const prev = input.id ? await db.workouts.get(input.id) : undefined
   await db.workouts.put({ ...input, id, createdAt: prev?.createdAt ?? now, updatedAt: now })
   const [habits, day] = await Promise.all([loadHabits(), db.days.get(privateId.day(input.date))])
-  const candidates = day?.type ? habitsForDay(habits, input.date, day.type) : habits.filter((h) => h.active)
+  const candidates = day?.type ? habitsForDay(habits, input.date, day.type, day.jagaShift) : habits.filter((h) => h.active)
   const habit = candidates.find((h) => h.kind === 'normal' && HABIT_MATCH[input.kind].test(h.name))
   let tickedHabitId: string | null = null
   if (habit) {
