@@ -60,6 +60,7 @@ export function SettingsPage() {
             <span className="flex-1">
               {sync.label}
               {sync.email && <span className="block text-muted">{sync.email}</span>}
+              {sync.detail && <span className="block text-muted">{sync.detail}</span>}
               {sync.lastSyncedAt && sync.email && (
                 <span className="block text-muted">Terakhir sinkron {formatAgo(sync.now - sync.lastSyncedAt)}</span>
               )}

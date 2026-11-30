@@ -6,7 +6,7 @@ import { syncWarning, useSyncInfo } from '../../db/cloud'
 export function SyncNotice() {
   const info = useSyncInfo()
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
-  const text = syncWarning(info.mode, info.lastSyncedAt, info.now)
+  const text = syncWarning(info.mode, info.lastSyncedAt, info.now, info.detail)
   if (!text || hiddenFor === text) return null
   return (
     <div role="status" className="mb-3.5 flex items-start gap-2.5 rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px]">
