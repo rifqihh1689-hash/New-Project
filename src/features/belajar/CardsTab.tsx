@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ImagePlus, Image as ImageIcon, Plus, X } from 'lucide-react'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
 import { Sheet } from '../../components/Sheet'
@@ -8,11 +8,19 @@ import { useToast } from '../../components/toast-context'
 import { deleteCard, gradeCard, restoreCard, saveCard } from '../../db/cards'
 import { db } from '../../db/db'
 import { cardStats, dueQueue, GRADES, intervalLabel, schedule, type Grade } from '../../domain/srs'
+import { shrinkImage } from '../../lib/image'
 import { STUDY_SYSTEMS } from '../../domain/study'
 import { formatDateShort } from '../../domain/time'
 import type { Flashcard } from '../../types'
 
 const SESSION = 20
+
+/** Gambar dari Blob; URL dicabut saat tidak dipakai. */
+function BlobImg({ blob, className }: { blob: Blob; className?: string }) {
+  const url = useMemo(() => URL.createObjectURL(blob), [blob])
+  useEffect(() => () => URL.revokeObjectURL(url), [url])
+  return <img src={url} alt="" className={className ?? 'mt-3 max-h-64 w-full rounded-xl object-contain'} />
+}
 
 function Review({ queue, today, onDone }: { queue: Flashcard[]; today: string; onDone: () => void }) {
   const toast = useToast()
@@ -50,11 +58,13 @@ function Review({ queue, today, onDone }: { queue: Flashcard[]; today: string; o
       </div>
       <div className="min-h-[120px] rounded-2xl border border-line bg-surface-2 p-4 text-[16px] leading-relaxed whitespace-pre-line">
         {card.front}
+        {card.frontImage && <BlobImg blob={card.frontImage} />}
       </div>
       {shown ? (
         <>
           <div className="mt-2 min-h-[80px] rounded-2xl border border-line p-4 text-[15px] leading-relaxed whitespace-pre-line text-muted">
             {card.back}
+            {card.backImage && <BlobImg blob={card.backImage} />}
           </div>
           <div className="mt-3 grid grid-cols-4 gap-1.5">
             {GRADES.map(({ grade: g, label }) => (
@@ -79,6 +89,42 @@ interface Draft {
   front: string
   back: string
   system: string
+  frontImage?: Blob
+  backImage?: Blob
+  imageHint?: string
+}
+
+function ImagePicker({ label, blob, onChange }: { label: string; blob?: Blob; onChange: (b: Blob | undefined) => void }) {
+  const toast = useToast()
+  const pick = async (file?: File) => {
+    if (!file) return
+    try {
+      onChange(await shrinkImage(file))
+    } catch (e) {
+      toast({ message: (e as Error).message, tone: 'error' })
+    }
+  }
+  return (
+    <div>
+      {blob && (
+        <div className="relative">
+          <BlobImg blob={blob} className="max-h-48 w-full rounded-xl border border-line object-contain" />
+          <button
+            type="button"
+            className="absolute top-1.5 right-1.5 rounded-full bg-surface p-1 shadow"
+            aria-label={`Hapus ${label.toLowerCase()}`}
+            onClick={() => onChange(undefined)}
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <label className="btn-ghost mt-1 inline-flex cursor-pointer items-center gap-1.5 border border-line">
+        <ImagePlus size={15} aria-hidden="true" /> {blob ? `Ganti ${label.toLowerCase()}` : label}
+        <input type="file" accept="image/*" className="sr-only" aria-label={label} onChange={(e) => void pick(e.target.files?.[0])} />
+      </label>
+    </div>
+  )
 }
 
 function CardForm({ draft, today, onClose }: { draft: Draft; today: string; onClose: () => void }) {
@@ -86,8 +132,18 @@ function CardForm({ draft, today, onClose }: { draft: Draft; today: string; onCl
   const [d, setD] = useState(draft)
   const save = async (again: boolean) => {
     try {
-      await saveCard({ id: d.id, front: d.front, back: d.back, system: d.system }, today)
-      if (again) setD({ ...d, id: undefined, front: '', back: '' })
+      await saveCard(
+        {
+          id: d.id,
+          front: d.front,
+          back: d.back,
+          system: d.system,
+          frontImage: d.frontImage ?? null,
+          backImage: d.backImage ?? null,
+        },
+        today,
+      )
+      if (again) setD({ ...d, id: undefined, front: '', back: '', frontImage: undefined, backImage: undefined, imageHint: undefined })
       else onClose()
     } catch (e) {
       toast({ message: (e as Error).message, tone: 'error' })
@@ -119,6 +175,9 @@ function CardForm({ draft, today, onClose }: { draft: Draft; today: string; onCl
         placeholder="Belakang: jawaban dan alasannya."
         aria-label="Sisi belakang"
       />
+      {d.imageHint && <p className="text-xs text-muted">Perlu gambar: {d.imageHint}</p>}
+      <ImagePicker label="Gambar depan" blob={d.frontImage} onChange={(b) => setD({ ...d, frontImage: b })} />
+      <ImagePicker label="Gambar belakang" blob={d.backImage} onChange={(b) => setD({ ...d, backImage: b })} />
       <select className="field" value={d.system} onChange={(e) => setD({ ...d, system: e.target.value })} aria-label="Sistem">
         <option value="">Tanpa sistem</option>
         {STUDY_SYSTEMS.map((s) => (
@@ -198,7 +257,17 @@ export function CardsTab() {
                     <li key={c.id}>
                       <button
                         type="button"
-                        onClick={() => setEditing({ id: c.id, front: c.front, back: c.back, system: c.system ?? '' })}
+                        onClick={() =>
+                          setEditing({
+                            id: c.id,
+                            front: c.front,
+                            back: c.back,
+                            system: c.system ?? '',
+                            frontImage: c.frontImage,
+                            backImage: c.backImage,
+                            imageHint: c.imageHint,
+                          })
+                        }
                         className="flex w-full items-start gap-2 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
                       >
                         <span className="min-w-0 flex-1">
@@ -206,6 +275,11 @@ export function CardsTab() {
                           <span className="block text-xs text-muted">
                             {c.system ? `${c.system} · ` : ''}
                             {c.source === 'salah' ? 'dari soal salah · ' : ''}
+                            {c.frontImage || c.backImage ? (
+                              <ImageIcon size={12} className="mr-1 inline" aria-label="Ada gambar" />
+                            ) : c.imageHint ? (
+                              'perlu gambar · '
+                            ) : null}
                             {c.due <= today ? 'jatuh tempo' : `ulas ${formatDateShort(c.due)}`}
                           </span>
                         </span>

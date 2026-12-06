@@ -80,7 +80,7 @@ export type ImportItem =
   /** `amount` negatif = penarikan. */
   | { kind: 'setoran'; name: string; amount: number; date: ISODate }
   /** Kartu ulasan UKMPPD (pengulangan berjarak). */
-  | { kind: 'kartu'; front: string; back: string; system?: string }
+  | { kind: 'kartu'; front: string; back: string; system?: string; imageHint?: string }
   /** Sesi latihan yang diberi hari & jam (masuk jadwal terpadu). */
   | {
       kind: 'sesi'
@@ -170,6 +170,8 @@ const COLUMN_ALIASES: Record<string, string> = {
   sistem: 'sistem',
   system: 'sistem',
   bidang: 'sistem',
+  perlu_gambar: 'perlu_gambar',
+  gambar: 'perlu_gambar',
   catatan: 'catatan',
   keterangan: 'catatan',
   detail: 'catatan',
@@ -630,7 +632,8 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       if (!front || !back) return { error: 'Kartu butuh "depan" dan "belakang" (pertanyaan dan jawaban).' }
       if (front.length > 600 || back.length > 1200) return { error: 'Kartu terlalu panjang (depan maks. 600, belakang maks. 1200 huruf).' }
       const system = STUDY_SYSTEMS.find((x) => normKey(x) === normKey(r.sistem ?? ''))
-      return { items: [{ kind, front, back, ...(system ? { system } : {}) }] }
+      const imageHint = (r.perlu_gambar ?? '').trim().slice(0, 120)
+      return { items: [{ kind, front, back, ...(system ? { system } : {}), ...(imageHint ? { imageHint } : {}) }] }
     }
     case 'cicilan':
     case 'setoran': {
@@ -771,7 +774,7 @@ export function describeItem(
     case 'sesi':
       return `${formatDateShort(item.date)} ${item.start} · ${plannedTitle({ kind: item.workout, day: item.day, run: item.run })} · ${item.minutes} mnt`
     case 'kartu':
-      return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}`
+      return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}${item.imageHint ? ' · perlu gambar' : ''}`
   }
 }
 

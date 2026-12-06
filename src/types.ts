@@ -624,6 +624,11 @@ export interface Flashcard extends Stamped {
   reps: number
   lapses: number
   lastReviewed?: ISODate
+  /** Gambar pendukung (sudah dikecilkan), dilampirkan pengguna di app. */
+  frontImage?: Blob
+  backImage?: Blob
+  /** Petunjuk dari Claude: gambar apa yang sebaiknya dilampirkan. */
+  imageHint?: string
 }
 
 // ---------- Berkas PPDS ----------

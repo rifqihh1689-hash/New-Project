@@ -1,11 +1,16 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { db } from './db/db'
 import { resetDatabase } from './test/db-utils'
 
-beforeEach(resetDatabase)
+beforeEach(async () => {
+  // Rabu biasa: hari Minggu terisi libur otomatis sehingga pemilih tipe hari tidak muncul.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T05:00:00Z') })
+  await resetDatabase()
+})
+afterEach(() => vi.useRealTimers())
 
 describe('App', () => {
   it('membuka Beranda dengan pemilih tipe hari', async () => {

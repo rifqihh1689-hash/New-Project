@@ -193,5 +193,7 @@ if (CLOUD_URL) {
     socialAuth: false,
     // Layar masuk dibuat sendiri dalam bahasa Indonesia (features/auth/LoginDialog.tsx).
     customLoginGui: true,
+    // Gambar kartu diunduh saat dibuka, bukan semuanya sekaligus di tiap perangkat.
+    blobMode: 'lazy',
   })
 }
