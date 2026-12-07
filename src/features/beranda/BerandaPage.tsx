@@ -1,10 +1,11 @@
 import { ChevronDown, Inbox } from 'lucide-react'
 import { useState } from 'react'
 import { useMediaQuery } from '../../app/useMediaQuery'
-import { useToday } from '../../app/useToday'
+import { useClockMinutes, useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
 import { SyncNotice } from '../nav/SyncNotice'
 import { MoneyCard, TentirCard, WeekCard } from './BottomCards'
+import { CheckInCard } from './CheckIn'
 import { CloseDayCard } from './CloseDayCard'
 import { EnergyCard } from './EnergyCard'
 import { useBeranda } from './data'
@@ -13,6 +14,7 @@ import { Hero } from './Hero'
 import { LevelUp } from './LevelUp'
 import { MealsCard } from './MealsCard'
 import { MiniCalendar } from './MiniCalendar'
+import { MoodCareCard } from './MoodCareCard'
 import { MutabaahCard } from './MutabaahCard'
 import { PrioritiesCard } from './PrioritiesCard'
 import { Ritme } from './Ritme'
@@ -26,6 +28,7 @@ export function BerandaPage() {
   const today = useToday()
   const data = useBeranda(today)
   const wide = useMediaQuery('(min-width: 768px)')
+  const minutes = useClockMinutes()
   const [more, setMoreState] = useState(() => localStorage.getItem(MORE_KEY) === '1')
   const setMore = (v: boolean) => {
     setMoreState(v)
@@ -33,11 +36,14 @@ export function BerandaPage() {
   }
   if (!data) return <PageTop title="Beranda" />
   const isPasca = data.snap.result.effType === 'pasca'
+  // Check-in malam tampil mulai 17.00 (atau bila sudah diisi / dibuka dari pengingat).
+  const showCheckIn = !!data.snap.day?.checkedInAt || minutes >= 17 * 60 || minutes < 3 * 60 || location.hash.includes('checkin')
   return (
     <>
       <PageTop title="Beranda" />
       <Hero data={data} />
       <SyncNotice />
+      <MoodCareCard today={today} run={data.moodRun} />
 
       {data.pendingProposals > 0 && (
         <a
@@ -61,6 +67,7 @@ export function BerandaPage() {
               <TodayList data={data} />
             </div>
             <div className="stagger grid content-start gap-3">
+              {showCheckIn && <CheckInCard data={data} />}
               {!isPasca && <PrioritiesCard data={data} />}
               <EnergyCard data={data} />
               <MutabaahCard data={data} />
@@ -81,6 +88,7 @@ export function BerandaPage() {
       ) : (
         // HP = "Hari ini": yang dikerjakan sekarang dulu, ringkasan lain bisa dibuka.
         <div className="stagger grid gap-3">
+          {showCheckIn && <CheckInCard data={data} />}
           <TodayList data={data} />
           {/* Sisa jadwal hari ini (tentir, latihan, agenda, jam tidur) selalu terlihat di HP. */}
           <Ritme data={data} compact />

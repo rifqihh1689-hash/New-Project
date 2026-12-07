@@ -229,7 +229,7 @@ const getSummary: ToolDef = {
   name: 'get_summary',
   title: 'Ringkasan periode',
   description:
-    "Ringkasan per hari dan total untuk rentang tanggal (maks. 120 hari; bawaan 7 hari terakhir): tipe hari, total tidur 24 jam, XP, lolos, tugas & habit selesai, mutaba'ah, jam tentir, latihan, lembur; plus total per peran, rata-rata tidur di luar jaga, jam & pemasukan tentir, km lari, pemasukan/pengeluaran per kategori. Cocok untuk Muhasabah mingguan/bulanan.",
+    "Ringkasan per hari dan total untuk rentang tanggal (maks. 120 hari; bawaan 7 hari terakhir): tipe hari, total tidur 24 jam, XP, lolos, tugas & habit selesai, mutaba'ah, jam tentir, latihan, lembur, suasana hati dari check-in malam (berat/biasa/baik; bila berat beberapa hari, tanggapi dengan empati dan sarankan meringankan target, bukan menambah); plus total per peran, rata-rata tidur di luar jaga, jam & pemasukan tentir, km lari, pemasukan/pengeluaran per kategori. Cocok untuk Muhasabah mingguan/bulanan.",
   inputSchema: {
     type: 'object',
     properties: {
@@ -294,6 +294,8 @@ const getSummary: ToolDef = {
         workouts: w.map((x) => (x.kind === 'lari' && x.run ? `lari ${x.run.km} km (${x.run.type})` : `beban ${x.entries.length} gerakan`)),
         overtime: day?.workEnd === 'late',
         note: day?.note || undefined,
+        mood: day?.mood ? (['berat', 'biasa', 'baik'] as const)[day.mood - 1] : undefined,
+        moodNote: day?.moodNote || undefined,
       })
     }
     const inRange = <T extends { date: string }>(list: T[]) => list.filter((x) => x.date >= from && x.date <= to)
