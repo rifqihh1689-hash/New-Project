@@ -643,6 +643,13 @@ export interface Flashcard extends Stamped {
   imageHint?: string
 }
 
+/** Langganan notifikasi pengingat satu perangkat (Web Push). Dibaca Worker untuk mengirim pengingat. */
+export interface PushSub extends Stamped {
+  endpoint: string
+  /** Label perangkat, mis. "iPhone" atau "Android". */
+  device: string
+}
+
 // ---------- Berkas PPDS ----------
 
 export type DocStatus = 'belum' | 'proses' | 'siap'

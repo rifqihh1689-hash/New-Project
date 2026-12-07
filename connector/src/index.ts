@@ -5,6 +5,10 @@
  */
 import { dexieStore, type Env } from './dexie'
 import { handleMcp } from './mcp'
+import { sendPush, type PushEnv, type PushSub } from './push'
+import { DEFAULT_PROFILE, DEFAULT_RITME } from '../../src/db/defaults'
+import { dueReminder } from '../../src/domain/reminders'
+import type { Chapter, Day, Profile } from '../../src/types'
 
 /** Perbandingan waktu-konstan supaya kunci tidak bisa ditebak lewat waktu respons. */
 export function sameKey(a: string, b: string): boolean {
@@ -23,7 +27,29 @@ export function configProblem(env: Partial<Env>): string | null {
   return null
 }
 
+/** Dijalankan cron tiap 15 menit: kirim pengingat check-in malam / jam tidur pagi bila jatuh tempo. */
+export async function runReminders(env: Env & PushEnv, now: number, fetchFn: typeof fetch = fetch): Promise<string> {
+  if (configProblem(env) || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_JWK) return 'lewati: konfigurasi belum lengkap'
+  const store = dexieStore(env, fetchFn)
+  const subs = await store.all<PushSub>('pushSubs')
+  if (!subs.length) return 'lewati: belum ada perangkat'
+  const [days, profiles, chapters] = await Promise.all([
+    store.all<Day>('days'),
+    store.all<Profile>('profile'),
+    store.all<Chapter>('chapters'),
+  ])
+  const stored = profiles.find((p) => p.id === DEFAULT_PROFILE.id)
+  const reminder = dueReminder(now, { days, ritme: { ...DEFAULT_RITME, ...stored?.ritme }, chapters })
+  if (!reminder) return 'tidak ada pengingat'
+  const results = await Promise.allSettled(subs.map((s) => sendPush(s, env, `qawwam-${reminder}`, now, fetchFn)))
+  return `${reminder}: ${results.map((r) => (r.status === 'fulfilled' ? r.value : 'galat')).join(', ')}`
+}
+
 export default {
+  async scheduled(_event: unknown, env: Env & PushEnv, ctx: { waitUntil(p: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil(runReminders(env, Date.now()).then((r) => console.log(`pengingat: ${r}`)))
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/' || url.pathname === '') return new Response('Qawwam connector. Endpoint MCP ada di /mcp/<kunci>.\n')

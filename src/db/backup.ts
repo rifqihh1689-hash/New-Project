@@ -9,6 +9,7 @@ import {
   SCHEMA_V5_ADDITIONS,
   SCHEMA_V6_ADDITIONS,
   SCHEMA_V7_ADDITIONS,
+  SCHEMA_V8_ADDITIONS,
 } from './db'
 
 export const BACKUP_APP = 'qawwam'
@@ -50,6 +51,7 @@ export async function createBackup(now: Date = new Date()): Promise<BackupFile> 
     ...Object.keys(SCHEMA_V5_ADDITIONS),
     ...Object.keys(SCHEMA_V6_ADDITIONS),
     ...Object.keys(SCHEMA_V7_ADDITIONS),
+    ...Object.keys(SCHEMA_V8_ADDITIONS),
   ])
     data[name] = await db.table(name).toArray()
   data.flashcards = await Promise.all((data.flashcards as Flashcard[]).map(inlineImages))

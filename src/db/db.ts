@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
 import type {
+  PushSub,
   Budget,
   CalendarEvent,
   Claim,
@@ -57,6 +58,7 @@ export type QawwamDB = Dexie & {
   flashcards: EntityTable<Flashcard, 'id'>
   ppdsDocs: EntityTable<PpdsDoc, 'id'>
   plannedWorkouts: EntityTable<PlannedWorkout, 'id'>
+  pushSubs: EntityTable<PushSub, 'id'>
   transactions: EntityTable<Transaction, 'id'>
   categories: EntityTable<Category, 'id'>
   budgets: EntityTable<Budget, 'id'>
@@ -144,6 +146,11 @@ export const SCHEMA_V7_ADDITIONS = {
   plannedWorkouts: 'id, date',
 } as const
 
+/** Tabel baru di skema v8 (langganan notifikasi pengingat per perangkat). */
+export const SCHEMA_V8_ADDITIONS = {
+  pushSubs: 'id',
+} as const
+
 export function createDatabase(name: string = DB_NAME): QawwamDB {
   const db = new Dexie(name, { addons: [dexieCloud] }) as QawwamDB
   db.version(1).stores(SCHEMA_V1)
@@ -173,6 +180,17 @@ export function createDatabase(name: string = DB_NAME): QawwamDB {
     ...SCHEMA_V5_ADDITIONS,
     ...SCHEMA_V6_ADDITIONS,
     ...SCHEMA_V7_ADDITIONS,
+  })
+  // v8: notifikasi pengingat (langganan push per perangkat, dibaca Worker untuk mengirim).
+  db.version(8).stores({
+    ...SCHEMA_V1,
+    ...SCHEMA_V2_ADDITIONS,
+    ...SCHEMA_V3_ADDITIONS,
+    ...SCHEMA_V4_ADDITIONS,
+    ...SCHEMA_V5_ADDITIONS,
+    ...SCHEMA_V6_ADDITIONS,
+    ...SCHEMA_V7_ADDITIONS,
+    ...SCHEMA_V8_ADDITIONS,
   })
   return db
 }
