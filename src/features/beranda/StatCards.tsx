@@ -4,6 +4,7 @@ import { formatHours, formatMonth, monthOf } from '../../domain/time'
 import { formatNumber, formatRupiah } from '../../lib/format'
 import type { BerandaData } from './data'
 import { SleepSheet } from './SleepSheet'
+import { RollingNumber } from '../../components/RollingNumber'
 
 export function StatCards({ data, isPasca }: { data: BerandaData; isPasca: boolean }) {
   const [sleepOpen, setSleepOpen] = useState(false)
@@ -62,14 +63,14 @@ export function StatCards({ data, isPasca }: { data: BerandaData; isPasca: boole
       <button type="button" onClick={() => setSleepOpen(true)} className="card text-left transition hover:border-faint">
         <div className="text-[12.5px] text-muted">Tidur 24 jam</div>
         <div className="mt-1 mb-0.5 text-[21px] font-semibold tracking-tight md:text-2xl">
-          {sleep.total == null ? '–' : formatHours(sleep.total)}
+          {sleep.total == null ? '–' : <RollingNumber value={sleep.total} format={formatHours} />}
         </div>
         <div className="text-[12.5px] text-muted">{sleepSub}</div>
       </button>
       <div className="card">
         <div className="text-[12.5px] text-muted">Tugas hari ini</div>
         <div className="mt-1 mb-0.5 text-[21px] font-semibold tracking-tight md:text-2xl">
-          {doneTasks} / {tasks.length}
+          <RollingNumber value={doneTasks} format={(n) => String(Math.round(n))} /> / {tasks.length}
         </div>
         <div className="text-[12.5px] text-muted">
           {tasks.length === 0
@@ -83,7 +84,7 @@ export function StatCards({ data, isPasca }: { data: BerandaData; isPasca: boole
         <div className="card">
           <div className="text-[12.5px] text-muted">Tentir minggu ini</div>
           <div className="mt-1 mb-0.5 text-[21px] font-semibold tracking-tight md:text-2xl">
-            {formatNumber(tentir.hours, 1)} j{' '}
+            <RollingNumber value={tentir.hours} format={(n) => formatNumber(n, 1)} /> j{' '}
             <span className="text-sm font-medium text-muted">
               / {min}–{max} j
             </span>
@@ -104,7 +105,9 @@ export function StatCards({ data, isPasca }: { data: BerandaData; isPasca: boole
       {!isPasca && (
         <div className="card">
           <div className="text-[12.5px] text-muted">Pengeluaran {formatMonth(monthOf(data.today)).split(' ')[0]}</div>
-          <div className="mt-1 mb-0.5 text-[21px] font-semibold tracking-tight md:text-2xl">{formatRupiah(money.expense)}</div>
+          <div className="mt-1 mb-0.5 text-[21px] font-semibold tracking-tight md:text-2xl">
+            <RollingNumber value={money.expense} format={formatRupiah} />
+          </div>
           <div className="text-[12.5px] text-muted">
             {budgetPct == null ? (
               'anggaran diatur di Uang'

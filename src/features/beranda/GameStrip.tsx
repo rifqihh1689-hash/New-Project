@@ -2,6 +2,7 @@ import { Gift } from 'lucide-react'
 import { formatMultiplier } from '../../domain/sleep'
 import { formatNumber } from '../../lib/format'
 import type { BerandaData } from './data'
+import { RollingNumber } from '../../components/RollingNumber'
 
 /** Satu strip tipis: level, XP, pengali tidur, streak. Tidak ada yang mengejar. */
 export function GameStrip({ data }: { data: BerandaData }) {
@@ -29,7 +30,7 @@ export function GameStrip({ data }: { data: BerandaData }) {
           <b className="font-semibold text-text">Level {level.level}</b>
           <span className="hidden sm:inline">
             {' '}
-            · {formatNumber(level.into)} / {formatNumber(level.need)} XP
+            · <RollingNumber value={level.into} format={(n) => formatNumber(n)} /> / {formatNumber(level.need)} XP
           </span>
         </div>
       </div>
@@ -44,7 +45,10 @@ export function GameStrip({ data }: { data: BerandaData }) {
         <i className="block h-full rounded-full bg-tentir transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
       <div>
-        <b className="font-semibold text-text">{r.xp}</b> XP<span className="hidden sm:inline"> hari ini</span>
+        <b className="font-semibold text-text">
+          <RollingNumber value={r.xp} format={(n) => String(Math.round(n))} />
+        </b>{' '}
+        XP<span className="hidden sm:inline"> hari ini</span>
       </div>
       {data.tokens > 0 && (
         <a

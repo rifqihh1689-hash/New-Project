@@ -9,6 +9,7 @@ import { formatRupiah, formatRupiahShort } from '../../lib/format'
 import type { MonthKey } from '../../types'
 import { LineChart } from '../latihan/LineChart'
 import type { UangData } from './data'
+import { RollingNumber } from '../../components/RollingNumber'
 
 const short = (m: MonthKey) => MONTH_NAMES[Number(m.slice(5, 7)) - 1].slice(0, 3)
 const shortYear = (m: MonthKey) => `${short(m)} ’${m.slice(2, 4)}`
@@ -87,7 +88,7 @@ export function SavingsDetail({ data }: { data: UangData }) {
       <div>
         <div className="text-xs text-muted">Total terkumpul</div>
         <div className="text-[22px] font-semibold tabular-nums">
-          {formatRupiah(done)}{' '}
+          <RollingNumber value={done} format={formatRupiah} />{' '}
           <span className="text-[13px] font-normal text-faint">
             / {formatRupiah(target)} · {pct(target ? done / target : 0)}
           </span>
@@ -159,7 +160,8 @@ export function DebtDetail({ data }: { data: UangData }) {
       <div>
         <div className="text-xs text-muted">Sisa</div>
         <div className="text-[22px] font-semibold tabular-nums">
-          {formatRupiah(left)} <span className="text-[13px] font-normal text-faint">· {pct(total ? 1 - left / total : 0)} lunas</span>
+          <RollingNumber value={left} format={formatRupiah} />{' '}
+          <span className="text-[13px] font-normal text-faint">· {pct(total ? 1 - left / total : 0)} lunas</span>
         </div>
         {payoff && <p className="mt-1 text-[13px] text-muted">Perkiraan lunas semua: {formatMonth(payoff)}.</p>}
       </div>
@@ -259,7 +261,9 @@ export function PlanDetail({ data, hideDebt }: { data: UangData; hideDebt: boole
     <div className="grid gap-4">
       <section>
         <div className="text-xs text-muted">Perkiraan sisa akhir {formatMonth(t.month)}</div>
-        <div className={`text-[22px] font-semibold tabular-nums ${t.net < 0 ? 'text-danger' : ''}`}>{formatRupiah(t.net)}</div>
+        <div className={`text-[22px] font-semibold tabular-nums ${t.net < 0 ? 'text-danger' : ''}`}>
+          <RollingNumber value={t.net} format={formatRupiah} />
+        </div>
         <p className="text-xs text-muted">
           {t.net < 0 ? 'Kurang. Tunda pengeluaran non-wajib atau tambah sesi tentir.' : 'Aman bila pengeluaran sesuai perkiraan.'}
         </p>

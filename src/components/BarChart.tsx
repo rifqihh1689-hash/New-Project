@@ -99,7 +99,13 @@ export function BarChart({ labels, titles, series, format, formatAxis = format, 
         {labels.map((l, i) => (
           <g key={`${l}-${i}`}>
             {series.map((s, k) => (
-              <path key={s.label} d={bar(gx(i) + k * (barW + 2), s.values[i] ?? 0)} fill={s.color} />
+              <path
+                key={s.label}
+                d={bar(gx(i) + k * (barW + 2), s.values[i] ?? 0)}
+                fill={s.color}
+                className="chart-bar"
+                style={{ animationDelay: `${i * 45}ms`, opacity: hover == null || hover === i ? 1 : 0.35 }}
+              />
             ))}
             <text x={PAD.left + band * i + band / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--faint)">
               {l}
@@ -109,8 +115,9 @@ export function BarChart({ labels, titles, series, format, formatAxis = format, 
       </svg>
       {hover != null && (
         <div
+          key={hover}
           role="status"
-          className="pointer-events-none absolute top-6 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs shadow-md"
+          className="chart-tip pointer-events-none absolute top-6 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs shadow-md"
           style={{
             left: `${((PAD.left + band * (hover + 0.5)) / W) * 100}%`,
             transform: `translateX(${hover / n > 0.55 ? '-105%' : '5%'})`,

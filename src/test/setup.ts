@@ -11,8 +11,9 @@ class ResizeObserverMock {
 }
 globalThis.ResizeObserver ??= ResizeObserverMock as unknown as typeof ResizeObserver
 window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
+// Tes berjalan seperti pengguna "kurangi gerakan": angka langsung di nilai akhir.
 window.matchMedia ??= ((query: string) => ({
-  matches: false,
+  matches: query.includes('prefers-reduced-motion: reduce'),
   media: query,
   onchange: null,
   addEventListener: () => {},
