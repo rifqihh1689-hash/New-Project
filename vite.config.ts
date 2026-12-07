@@ -49,6 +49,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // Pengingat (push) ditangani di berkas terpisah yang dimuat service worker.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

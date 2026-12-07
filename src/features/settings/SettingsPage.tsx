@@ -12,6 +12,7 @@ import { NameSettings } from './NameSettings'
 import { RitmeSettings, StaseSettings } from './ScheduleSettings'
 import { BackfillSettings, WorkEndSettings } from './WorkEndSettings'
 import { useThemeContext } from './theme-context'
+import { ReminderSettings } from './ReminderSettings'
 
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Terang' },
@@ -92,6 +93,7 @@ export function SettingsPage() {
 
         <NameSettings />
 
+        <ReminderSettings />
         <section className="card">
           <h2 className="card-title">Tema</h2>
           <div role="radiogroup" aria-label="Tema" className="flex rounded-full bg-surface-2 p-[3px]">
