@@ -4,7 +4,7 @@ import { useToday } from './app/useToday'
 import { ToastProvider } from './components/Toast'
 import { autoFillDayTypes, freezeLockedDays } from './db/daily'
 import { runRecurring } from './db/money'
-import { compactProposals } from './db/proposals'
+import { autoApplyProposals, compactProposals } from './db/proposals'
 import { ensureWeekPlan } from './db/schedule'
 import { LoginDialog } from './features/auth/LoginDialog'
 import { BerandaPage } from './features/beranda/BerandaPage'
@@ -104,6 +104,20 @@ function Shell() {
     // Riwayat usulan lama diringkas supaya tidak menumpuk (judul & hasil tetap).
     void compactProposals()
   }, [today])
+
+  // Catatan harian dari Claude diterapkan begitu masuk (lewat sinkron), tanpa menunggu persetujuan.
+  const autoPending = useLiveQuery(
+    () =>
+      db.proposals
+        .where('status')
+        .equals('menunggu')
+        .filter((p) => !!p.auto)
+        .count(),
+    [],
+  )
+  useEffect(() => {
+    if (autoPending) void autoApplyProposals(today)
+  }, [autoPending, today])
 
   return (
     <div

@@ -423,6 +423,12 @@ export interface Proposal extends Stamped {
   decidedAt: number | null
   /** Ringkasan hasil saat disetujui, mis. "3 tugas, 1 jadwal jaga". */
   result?: string
+  /** Catatan harian dari Claude: diterapkan otomatis saat app dibuka, tanpa persetujuan. */
+  auto?: boolean
+  /** Keadaan tanggal-tanggal sebelum catatan harian diterapkan, untuk Urungkan. */
+  undo?: { date: ISODate; day: Day | null; habitLogs: HabitLog[]; mutabaahLogs: MutabaahLog[] }[]
+  /** `true` bila catatan harian otomatis sudah diurungkan. */
+  undone?: boolean
 }
 
 // ---------- Menu & makan ----------

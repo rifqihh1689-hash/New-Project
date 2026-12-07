@@ -62,13 +62,18 @@ export async function loadBeranda(today: ISODate) {
     pastTxs,
     unpaidTentir,
     scheduleData,
+    autoLogs,
   ] = await Promise.all([
     db.reviews.where('period').equals('minggu').toArray(),
     db.reviews.get(privateId.weeklyReview(previousMonday(weekStart(today)))),
     loadMenus(),
     db.mealPlans.where('date').equals(today).toArray(),
     db.claims.count(),
-    db.proposals.where('status').equals('menunggu').count(),
+    db.proposals
+      .where('status')
+      .equals('menunggu')
+      .filter((p) => !p.auto)
+      .count(),
     db.events.where('date').equals(today).toArray(),
     // Prioritas bulan ini ditulis di Muhasabah bulanan bulan lalu.
     db.reviews.get(privateId.monthlyReview(addMonths(monthOf(today), -1))),
@@ -87,6 +92,12 @@ export async function loadBeranda(today: ISODate) {
       .filter((x) => !x.paid)
       .toArray(),
     loadDaySchedule(today),
+    // Catatan harian dari Claude dalam 24 jam terakhir (bisa diurungkan dari Beranda).
+    db.proposals
+      .where('status')
+      .equals('disetujui')
+      .filter((p) => !!p.auto && !p.undone && (p.decidedAt ?? 0) > Date.now() - 86_400_000)
+      .toArray(),
   ])
   const nutrition = resolveNutrition(profile.nutrition)
   const menuById = new Map(menus.map((m) => [m.id, m]))
@@ -228,6 +239,7 @@ export async function loadBeranda(today: ISODate) {
     energy,
     /** Malam berturut-turut dengan suasana hati "berat". */
     moodRun: lowMoodRun(recentDays, today),
+    autoLogs: autoLogs.map((p) => ({ id: p.id, summary: p.summary, result: p.result ?? '' })),
   }
 }
 

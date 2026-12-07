@@ -1,3 +1,4 @@
+import { applyHarian } from './harian'
 import type { ImportItem } from '../domain/importer'
 import { slotOrder } from '../domain/ritme'
 import { dayKey } from '../domain/time'
@@ -31,6 +32,9 @@ export interface ImportSummary {
   kartu: number
   kartuSkipped: number
   sesi: number
+  harian: number
+  /** Nama habit/mutaba'ah di catatan harian yang tidak dikenali. */
+  harianUnknown: string[]
   /** Transaksi/cicilan/setoran yang sudah tercatat, atau utang/tabungan yang tidak ditemukan. */
   uangSkipped: number
 }
@@ -60,6 +64,8 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     kartu: 0,
     kartuSkipped: 0,
     sesi: 0,
+    harian: 0,
+    harianUnknown: [],
     uangSkipped: 0,
   }
   const now = Date.now()
@@ -237,6 +243,12 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     await savePlanned({ date: it.date, kind: it.workout, start: it.start, minutes: it.minutes, day: it.day, run: it.run, source: 'claude' })
     sum.sesi++
   }
+  // Catatan harian: tidur, habit, mutaba'ah, suasana hati.
+  for (const it of items) {
+    if (it.kind !== 'harian') continue
+    sum.harianUnknown.push(...(await applyHarian(it)))
+    sum.harian++
+  }
   return sum
 }
 
@@ -258,6 +270,8 @@ export function summaryText(s: ImportSummary): string {
     s.cicilan && `${s.cicilan} cicilan`,
     s.setoran && `${s.setoran} setoran/penarikan`,
     s.sesi && `${s.sesi} sesi latihan dijadwalkan`,
+    s.harian && `${s.harian} catatan harian`,
+    s.harianUnknown.length && `tidak dikenali: ${s.harianUnknown.join(', ')}`,
     s.kartu && `${s.kartu} kartu ulasan`,
     s.kartuSkipped && `${s.kartuSkipped} kartu sudah ada`,
     s.uangSkipped && `${s.uangSkipped} catatan uang dilewati (sudah ada / utang-tabungan tidak ditemukan)`,

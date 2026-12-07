@@ -5,6 +5,7 @@ import { useClockMinutes, useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
 import { SyncNotice } from '../nav/SyncNotice'
 import { MoneyCard, TentirCard, WeekCard } from './BottomCards'
+import { AutoLogNotice } from './AutoLogNotice'
 import { CheckInCard } from './CheckIn'
 import { CloseDayCard } from './CloseDayCard'
 import { EnergyCard } from './EnergyCard'
@@ -44,6 +45,7 @@ export function BerandaPage() {
       <Hero data={data} />
       <SyncNotice />
       <MoodCareCard today={today} run={data.moodRun} />
+      <AutoLogNotice data={data} />
 
       {data.pendingProposals > 0 && (
         <a

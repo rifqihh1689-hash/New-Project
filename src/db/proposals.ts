@@ -2,6 +2,7 @@ import { parseImport, type ImportRow } from '../domain/importer'
 import { createId } from '../lib/id'
 import type { ISODate, Proposal, Role } from '../types'
 import { db } from './db'
+import { snapshotDates, restoreSnapshots } from './harian'
 import { applyImport, summaryText } from './importer'
 import { loadMoneyRefs, type MoneyRefs } from './money'
 import { loadRoles } from './structure'
@@ -41,9 +42,36 @@ export async function approveProposal(id: string, today: ISODate, selected?: Set
   if (!p || p.status !== 'menunggu') throw new Error('Usulan sudah diputuskan.')
   const rows = previewProposal(p, await loadRoles(), today, await loadMoneyRefs())
   const items = rows.filter((r, i) => r.item && !r.phi && (!selected || selected.has(i))).map((r) => r.item!)
+  const harianDates = items.flatMap((it) => (it.kind === 'harian' ? [it.date] : []))
+  const undo = harianDates.length ? await snapshotDates(harianDates) : undefined
   const result = items.length ? summaryText(await applyImport(items)) : 'Tidak ada item yang diterapkan.'
-  await db.proposals.update(id, { status: 'disetujui', decidedAt: Date.now(), result, updatedAt: Date.now() })
+  await db.proposals.update(id, { status: 'disetujui', decidedAt: Date.now(), result, ...(undo ? { undo } : {}), updatedAt: Date.now() })
   return result
+}
+
+let applying: Promise<number> | null = null
+
+/**
+ * Menerapkan catatan harian dari Claude (`auto`) tanpa menunggu persetujuan. Dipanggil saat app terbuka
+ * dan setiap ada usulan baru; aman diulang (nilai yang sama ditulis ulang). Mengembalikan jumlah yang diterapkan.
+ */
+export function autoApplyProposals(today: ISODate): Promise<number> {
+  applying ??= (async () => {
+    const pending = (await db.proposals.where('status').equals('menunggu').toArray()).filter((p) => p.auto)
+    for (const p of pending) await approveProposal(p.id, today)
+    return pending.length
+  })().finally(() => {
+    applying = null
+  })
+  return applying
+}
+
+/** Mengurungkan catatan harian yang diterapkan otomatis: tanggalnya kembali seperti sebelumnya. */
+export async function undoAutoProposal(id: string): Promise<void> {
+  const p = await db.proposals.get(id)
+  if (!p?.undo || p.undone) return
+  await restoreSnapshots(p.undo)
+  await db.proposals.update(id, { undone: true, result: `${p.result ?? ''} Diurungkan.`.trim(), updatedAt: Date.now() })
 }
 
 export async function rejectProposal(id: string): Promise<void> {
@@ -66,10 +94,10 @@ export const COMPACT_AFTER_DAYS = 30
 export async function compactProposals(now: number = Date.now()): Promise<number> {
   const cutoff = now - COMPACT_AFTER_DAYS * 86_400_000
   const old = (await db.proposals.where('status').anyOf('disetujui', 'ditolak').toArray()).filter(
-    (p) => p.decidedAt != null && p.decidedAt < cutoff && p.items.length > 0,
+    (p) => p.decidedAt != null && p.decidedAt < cutoff && (p.items.length > 0 || !!p.undo),
   )
   if (!old.length) return 0
-  await db.proposals.bulkPut(old.map((p) => ({ ...p, items: [], updatedAt: now })))
+  await db.proposals.bulkPut(old.map((p) => ({ ...p, items: [], undo: undefined, updatedAt: now })))
   return old.length
 }
 
