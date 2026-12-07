@@ -227,7 +227,7 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
         continue
       }
       have.add(key)
-      await saveCard({ front: it.front, back: it.back, system: it.system, source: 'claude' }, today)
+      await saveCard({ front: it.front, back: it.back, system: it.system, imageHint: it.imageHint, source: 'claude' }, today)
       sum.kartu++
     }
   }

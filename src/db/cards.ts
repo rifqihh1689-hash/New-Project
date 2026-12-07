@@ -10,7 +10,13 @@ export interface CardInput {
   back: string
   system?: string
   source?: Flashcard['source']
+  /** undefined = tak berubah, null = hapus gambar. */
+  frontImage?: Blob | null
+  backImage?: Blob | null
+  imageHint?: string
 }
+
+const stripImages = ({ frontImage: _f, backImage: _b, imageHint: _h, ...rest }: Flashcard): Flashcard => rest
 
 /** Simpan kartu baru, atau ubah isi kartu yang ada (jadwal ulasan tidak diubah). */
 export async function saveCard(input: CardInput, today: ISODate): Promise<Flashcard> {
@@ -20,10 +26,16 @@ export async function saveCard(input: CardInput, today: ISODate): Promise<Flashc
   assertNoPatientIdentity(front, back)
   const now = Date.now()
   const prev = input.id ? await db.flashcards.get(input.id) : undefined
+  const pick = (next: Blob | null | undefined, old: Blob | undefined) => (next === undefined ? old : (next ?? undefined))
+  const frontImage = pick(input.frontImage, prev?.frontImage)
+  const backImage = pick(input.backImage, prev?.backImage)
+  const imageHint = input.imageHint ?? prev?.imageHint
+  const images = { ...(frontImage ? { frontImage } : {}), ...(backImage ? { backImage } : {}), ...(imageHint ? { imageHint } : {}) }
   const card: Flashcard = prev
-    ? { ...prev, front, back, system: input.system || undefined, updatedAt: now }
+    ? { ...stripImages(prev), front, back, system: input.system || undefined, ...images, updatedAt: now }
     : {
         ...newCard({ front, back, source: input.source ?? 'manual', system: input.system || undefined }, today),
+        ...images,
         id: createId('crd'),
         createdAt: now,
         updatedAt: now,
