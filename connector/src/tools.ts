@@ -622,6 +622,12 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
       .filter((r) => r.error || r.phi)
       .map((r) => `item ${r.line}: ${r.phi ? `mirip identitas pasien (${r.phi})` : r.error}`)
     if (problems.length) throw new ToolError(`Usulan tidak disimpan. Perbaiki lalu kirim ulang:\n${problems.join('\n')}`)
+    const harian = rows.filter((r) => r.item?.kind === 'harian').length
+    if (harian && harian !== rows.length)
+      throw new ToolError(
+        'Catatan harian dikirim terpisah dari item lain (satu propose khusus "harian"), karena langsung diterapkan tanpa persetujuan.',
+      )
+    const auto = harian > 0
     const roleName = (id: string | undefined) => roles.find((r) => r.id === id)?.name ?? 'Koas'
     const categoryName = (id: string) => categoryLookup(categories)(id).name
     const proposal: Proposal = {
@@ -631,10 +637,15 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
       status: 'menunggu',
       source: 'claude',
       decidedAt: null,
+      ...(auto ? { auto: true } : {}),
       createdAt: now,
       updatedAt: now,
     }
     await store.put('proposals', [proposal as unknown as Record<string, unknown>])
+    if (auto)
+      return `Catatan harian "${summary}" terkirim dan langsung tercatat begitu Qawwam dibuka/sinkron (bisa diurungkan di Beranda):\n${rows
+        .map((r) => `- ${describeItem(r.item!, roleName, categoryName)}`)
+        .join('\n')}`
     return `Usulan "${summary}" tersimpan (${rows.length} item). Minta pengguna membuka Qawwam → Usulan untuk menyetujui:\n${rows
       .map((r) => `- ${itemLabel(r.item!)}: ${describeItem(r.item!, roleName, categoryName)}`)
       .join('\n')}`
@@ -648,7 +659,8 @@ export const INSTRUCTIONS = `Qawwam adalah app pengatur hidup pribadi seorang ko
 - XP ala MBAPPE OS: Σ XP selesai (maks. 100) × pengali tidur 24 jam; lolos bila ≥ 60% isi hari selesai; jaga/pasca tidak memutus streak. Mutaba'ah tanpa skor.
 - Prinsip: hadiah untuk pemulihan, bukan volume; maksimal 3 Main Quest aktif; kuota sampingan (tentir dll.) 9–15 jam/minggu.
 - Catatan uang dari percakapan ("tadi beli buku 150rb", "dapat kiriman 1,5jt", "bayar utang kakak 500rb", "nabung 1jt ke dana jembatan") dikirim lewat propose sebagai pemasukan/pengeluaran/cicilan/setoran, juga utang baru. Nama utang & tabungan ada di get_overview → uang.
-- Kartu ulasan UKMPPD (pengulangan berjarak) dibuat lewat propose jenis "kartu" (depan = pertanyaan/konsep, belakang = jawaban + alasan). Satu konsep per kartu, ringkas, mudah dijawab dari ingatan; bisa dari catatan pengguna atau soal yang sering salah. Dari satu sumber belajar, cakup SEMUA konsep (bukan hanya tabel ringkasan), pecah jadi beberapa usulan (maks. 100 item) per subtopik, dan beri "perlu_gambar" untuk diagnosis visual; kamu tidak bisa mengirim gambar, pengguna melampirkannya di app.
+- Kartu ulasan UKMPPD (pengulangan berjarak) dibuat lewat propose jenis "kartu" (depan = pertanyaan/konsep, belakang = jawaban + alasan). Satu konsep per kartu, ringkas, mudah dijawab dari ingatan; bisa dari catatan pengguna atau soal yang sering salah.
+- Catatan harian dari percakapan ("semalam tidur 23.30–05.00, qailulah 1 jam, tilawah, lari", "hari ini berat") dikirim lewat propose berisi item jenis "harian" saja: langsung tercatat tanpa persetujuan dan bisa diurungkan pengguna. Pakai nama habit & mutaba'ah persis seperti di get_overview. Jangan menebak tidur atau suasana hati yang tidak disebut pengguna. Dari satu sumber belajar, cakup SEMUA konsep (bukan hanya tabel ringkasan), pecah jadi beberapa usulan (maks. 100 item) per subtopik, dan beri "perlu_gambar" untuk diagnosis visual; kamu tidak bisa mengirim gambar, pengguna melampirkannya di app.
 - Jadwal: get_schedule memberi satu linimasa per hari (ritme + tentir + agenda + latihan + jam tidur) beserta bentrok. Program latihan dimasukkan ke jam lewat propose "sesi_latihan"; hormati pemulihan (tidak ada latihan di hari jaga/pasca-jaga, jangan memotong tidur).
 - JANGAN pernah menulis identitas pasien (nama, No. RM, tanggal lahir, "Tn./Ny. + nama").
 Mulai dengan get_overview.`

@@ -353,6 +353,29 @@ describe('propose', () => {
     expect(bad.isError).toBe(true)
   })
 
+  it('catatan harian: ditandai otomatis; tidak boleh dicampur item lain; tanggal depan ditolak', async () => {
+    const c = sample()
+    const ok = await call(c, 'propose', {
+      summary: 'Catatan hari ini',
+      items: [{ jenis: 'harian', tidur: '23.30–05.00', qailulah: '45 menit', mutabaah: ['Tilawah'], mood: 'berat' }],
+    })
+    expect(ok.isError).toBeUndefined()
+    expect(ok.content[0].text).toMatch(/langsung tercatat/)
+    expect(ok.content[0].text).toMatch(/tidur 5,5 j · qailulah 0,75 j · Tilawah · suasana berat/)
+    expect(c.posted.at(-1)!.rows[0]).toMatchObject({ auto: true, status: 'menunggu' })
+    const mixed = await call(c, 'propose', {
+      summary: 'Campur',
+      items: [
+        { jenis: 'harian', mood: 'baik' },
+        { jenis: 'tugas', judul: 'Baca', tanggal: '2026-11-06' },
+      ],
+    })
+    expect(mixed.isError).toBe(true)
+    expect(mixed.content[0].text).toMatch(/terpisah/)
+    const future = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'harian', tanggal: '2026-11-09', mood: 'baik' }] })
+    expect(future.isError).toBe(true)
+  })
+
   it('keuangan: pemasukan, pengeluaran (kategori sendiri), utang baru, cicilan & setoran ke yang sudah ada', async () => {
     const c = fakeCloud({
       categories: [

@@ -8,10 +8,23 @@ import { detectPatientIdentity } from './phi'
 import { guessRole, matchRole, type RoleRef } from './quickCapture'
 import { normalizeClock } from './ritme'
 import { plannedTitle } from './schedule'
-import { formatDateLong, formatDateShort, isValidISODate, MONTH_NAMES } from './time'
+import { addDays, formatDateLong, formatDateShort, isValidISODate, MONTH_NAMES, parseClock } from './time'
 
 export type ImportKind =
-  'ritme' | 'habit' | 'tugas' | 'jaga' | 'agenda' | 'stase' | 'menu' | 'transaksi' | 'utang' | 'cicilan' | 'setoran' | 'kartu' | 'sesi'
+  | 'ritme'
+  | 'habit'
+  | 'tugas'
+  | 'jaga'
+  | 'agenda'
+  | 'stase'
+  | 'menu'
+  | 'transaksi'
+  | 'utang'
+  | 'cicilan'
+  | 'setoran'
+  | 'kartu'
+  | 'sesi'
+  | 'harian'
 
 export const IMPORT_KINDS: ImportKind[] = [
   'ritme',
@@ -27,6 +40,7 @@ export const IMPORT_KINDS: ImportKind[] = [
   'setoran',
   'kartu',
   'sesi',
+  'harian',
 ]
 
 export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
@@ -43,6 +57,7 @@ export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   setoran: 'Setoran tabungan',
   kartu: 'Kartu ulasan',
   sesi: 'Sesi latihan terjadwal',
+  harian: 'Catatan harian',
 }
 
 export type ImportItem =
@@ -81,6 +96,17 @@ export type ImportItem =
   | { kind: 'setoran'; name: string; amount: number; date: ISODate }
   /** Kartu ulasan UKMPPD (pengulangan berjarak). */
   | { kind: 'kartu'; front: string; back: string; system?: string; imageHint?: string }
+  /** Catatan harian dari percakapan: tidur, habit, mutaba'ah, suasana hati. Diterapkan otomatis (bisa diurungkan). */
+  | {
+      kind: 'harian'
+      date: ISODate
+      sleepNight?: number
+      nap?: number
+      habits?: string[]
+      mutabaah?: string[]
+      mood?: 1 | 2 | 3
+      note?: string
+    }
   /** Sesi latihan yang diberi hari & jam (masuk jadwal terpadu). */
   | {
       kind: 'sesi'
@@ -173,6 +199,18 @@ const COLUMN_ALIASES: Record<string, string> = {
   perlu_gambar: 'perlu_gambar',
   gambar: 'perlu_gambar',
   catatan: 'catatan',
+  tidur: 'tidur',
+  tidur_malam: 'tidur',
+  qailulah: 'qailulah',
+  nap: 'qailulah',
+  tidur_siang: 'qailulah',
+  habit: 'habit_list',
+  habits: 'habit_list',
+  mutabaah: 'mutabaah',
+  ibadah: 'mutabaah',
+  mood: 'mood',
+  suasana_hati: 'mood',
+  perasaan: 'mood',
   keterangan: 'catatan',
   detail: 'catatan',
   mulai: 'mulai',
@@ -257,6 +295,10 @@ const KIND_ALIASES: Record<string, ImportKind> = {
   flashcard: 'kartu',
   flashcards: 'kartu',
   sesi: 'sesi',
+  harian: 'harian',
+  catatan_harian: 'harian',
+  log_harian: 'harian',
+  checkin: 'harian',
   sesi_latihan: 'sesi',
   jadwal_latihan: 'sesi',
   workout: 'sesi',
@@ -449,6 +491,44 @@ const toRec = (o: Record<string, unknown>): Rec => {
   return r
 }
 
+// ---------- Catatan harian ----------
+
+const toQuarter = (h: number) => Math.round(h * 4) / 4
+
+/** "5,5" / "5.5 jam" / "330 menit" → jam; "23.30–05.00" → selisihnya (melewati tengah malam). */
+export function parseSleepHours(v: string): number | null {
+  const range = v.match(/(\d{1,2}[.:]\d{2})\s*(?:-|–|—|s\.?d\.?|sampai)\s*(\d{1,2}[.:]\d{2})/i)
+  if (range) {
+    const a = parseClock(normalizeClock(range[1]) ?? '')
+    const b = parseClock(normalizeClock(range[2]) ?? '')
+    if (a == null || b == null) return null
+    const h = ((b - a + 1440) % 1440) / 60
+    return h > 0 && h <= 14 ? toQuarter(h) : null
+  }
+  const d = parseDuration(v)
+  return d != null && d <= 14 ? d : null
+}
+
+/** "1" / "1,5 jam" / "45 menit" / "45 mnt" → jam (kelipatan 15 menit). */
+export function parseDuration(v: string): number | null {
+  const m = v
+    .trim()
+    .toLowerCase()
+    .match(/^(\d+(?:[.,]\d+)?)\s*(jam|j|h|menit|mnt|m)?$/)
+  if (!m) return null
+  const n = Number(m[1].replace(',', '.'))
+  const hours = m[2] && /^m/.test(m[2]) ? n / 60 : n
+  return Number.isFinite(hours) && hours >= 0 && hours <= 16 ? toQuarter(hours) : null
+}
+
+export function parseMood(v: string): 1 | 2 | 3 | null {
+  const t = v.trim().toLowerCase()
+  if (/^(1|berat|buruk|sedih|capek|lelah|down|😞|☹️|🙁)/.test(t)) return 1
+  if (/^(2|biasa|lumayan|oke|ok|sedang|😐)/.test(t)) return 2
+  if (/^(3|baik|senang|bagus|🙂|😊|😀)/.test(t)) return 3
+  return null
+}
+
 // ---------- Baris → item ----------
 
 function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?: string } {
@@ -626,6 +706,42 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       const day = ['Atas', 'Bawah', 'Push', 'Pull', 'Kaki'].find((d) => new RegExp(`\\b${d}\\b`, 'i').test(text))
       return { items: [{ kind, date, workout: 'beban', start, minutes: menit ?? 60, ...(day ? { day } : {}) }] }
     }
+    case 'harian': {
+      const date = r.tanggal ? parseDate(r.tanggal, ctx.today) : ctx.today
+      if (!date) return { error: `Tanggal "${r.tanggal}" tidak dikenali.` }
+      if (date > ctx.today) return { error: 'Catatan harian tidak boleh untuk tanggal yang belum datang.' }
+      if (date < addDays(ctx.today, -7)) return { error: 'Catatan harian hanya untuk 7 hari terakhir.' }
+      const sleepNight = r.tidur ? parseSleepHours(r.tidur) : undefined
+      if (r.tidur && sleepNight == null) return { error: `Tidur "${r.tidur}" tidak dikenali (contoh 5,5 atau 23.30–05.00).` }
+      const nap = r.qailulah ? parseDuration(r.qailulah) : undefined
+      if (r.qailulah && nap == null) return { error: `Qailulah "${r.qailulah}" tidak dikenali (contoh 1 jam atau 45 menit).` }
+      const list = (v?: string) =>
+        (v ?? '')
+          .split(/[,;\n]/)
+          .map((x) => x.trim())
+          .filter(Boolean)
+      const mood = r.mood ? parseMood(r.mood) : undefined
+      if (r.mood && !mood) return { error: `Suasana hati "${r.mood}" tidak dikenali (berat, biasa, atau baik).` }
+      const habits = list(r.habit_list)
+      const mutabaah = list(r.mutabaah)
+      const note = (r.catatan ?? '').trim().slice(0, 200)
+      if (sleepNight == null && nap == null && !habits.length && !mutabaah.length && !mood && !note)
+        return { error: 'Catatan harian kosong: isi minimal tidur, qailulah, habit, mutabaah, mood, atau catatan.' }
+      return {
+        items: [
+          {
+            kind,
+            date,
+            ...(sleepNight != null ? { sleepNight } : {}),
+            ...(nap != null ? { nap } : {}),
+            ...(habits.length ? { habits } : {}),
+            ...(mutabaah.length ? { mutabaah } : {}),
+            ...(mood ? { mood } : {}),
+            ...(note ? { note } : {}),
+          },
+        ],
+      }
+    }
     case 'kartu': {
       const front = (r.depan ?? '').trim()
       const back = (r.belakang ?? '').trim()
@@ -773,6 +889,17 @@ export function describeItem(
       return `${formatDateShort(item.date)} · ${item.name} · ${rupiah(Math.abs(item.amount))}`
     case 'sesi':
       return `${formatDateShort(item.date)} ${item.start} · ${plannedTitle({ kind: item.workout, day: item.day, run: item.run })} · ${item.minutes} mnt`
+    case 'harian':
+      return [
+        formatDateShort(item.date),
+        item.sleepNight != null && `tidur ${item.sleepNight.toLocaleString('id-ID')} j`,
+        item.nap != null && `qailulah ${item.nap.toLocaleString('id-ID')} j`,
+        item.habits?.length && item.habits.join(', '),
+        item.mutabaah?.length && item.mutabaah.join(', '),
+        item.mood && `suasana ${['berat', 'biasa', 'baik'][item.mood - 1]}`,
+      ]
+        .filter(Boolean)
+        .join(' · ')
     case 'kartu':
       return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}${item.imageHint ? ' · perlu gambar' : ''}`
   }
