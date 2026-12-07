@@ -93,6 +93,13 @@ export async function autoFillDayTypes(today: ISODate): Promise<ISODate[]> {
 export const setSleep = (date: ISODate, sleepNight: number | null, nap: number) =>
   putDay(date, () => ({ sleepNight: sleepNight == null ? null : clampHours(sleepNight), nap: clampHours(nap) }))
 
+/** Suasana hati dan catatan dari check-in malam; `mood` null menghapus. */
+export const setMood = (date: ISODate, mood: Day['mood'] | null, note?: string) =>
+  putDay(date, (day) => ({ mood: mood ?? undefined, moodNote: note === undefined ? day.moodNote : note.trim() || undefined }))
+
+/** Tandai check-in malam selesai (atau batalkan dengan `false`). */
+export const setCheckedIn = (date: ISODate, done = true) => putDay(date, () => ({ checkedInAt: done ? Date.now() : undefined }))
+
 export const setWorkEnd = (date: ISODate, workEnd: WorkEnd | null) => putDay(date, () => ({ workEnd }))
 
 const clampHours = (h: number) => Math.round(Math.min(Math.max(h, 0), 16) * 4) / 4

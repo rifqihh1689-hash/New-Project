@@ -15,6 +15,7 @@ import { energyReport } from '../../domain/energy'
 import { cashPlan } from '../../domain/cashflow'
 import { DEFAULT_STUDY_WEEKLY, systemStats, weakestSystem, weekProgress } from '../../domain/study'
 import { diffDays } from '../../domain/time'
+import { lowMoodRun } from '../../domain/checkin'
 import { privateId } from '../../lib/id'
 import { db } from '../../db/db'
 import { loadAllResults, loadDaySnapshot } from '../../db/daily'
@@ -225,6 +226,8 @@ export async function loadBeranda(today: ISODate) {
     proteinTarget: proteinTarget(nutrition),
     insightBase,
     energy,
+    /** Malam berturut-turut dengan suasana hati "berat". */
+    moodRun: lowMoodRun(recentDays, today),
   }
 }
 

@@ -178,6 +178,12 @@ export interface Day extends CloudFields {
   typeAuto?: boolean
   /** Energi subjektif hari ini, 1 (habis) – 5 (prima). Tidak masuk XP; hanya untuk melihat pola. */
   energy?: 1 | 2 | 3 | 4 | 5
+  /** Suasana hati dari check-in malam: 1 berat, 2 biasa, 3 baik. Tidak masuk XP. */
+  mood?: 1 | 2 | 3
+  /** Catatan singkat opsional dari check-in malam. */
+  moodNote?: string
+  /** Kapan check-in malam diselesaikan (ms). Kosong = belum. */
+  checkedInAt?: number
   workEnd: WorkEnd | null
   note: string
   /** Hasil final saat hari terkunci. Hari beku tidak berubah walau aturan/habit diedit. */
