@@ -48,4 +48,22 @@ describe('RollingNumber', () => {
     expect(container.textContent).toBe('48920')
     expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
   })
+
+  it('dibuka lagi dengan nilai yang sama: langsung tampil tanpa animasi', () => {
+    motion(false)
+    const first = render(<RollingNumber value={777} format={fmt} />)
+    act(() => void vi.advanceTimersByTime(1000))
+    first.unmount()
+    const { container } = render(<RollingNumber value={777} format={fmt} />)
+    expect(container.textContent).toBe('777')
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
+  })
+
+  it('mode animasi ringan/mati: langsung nilai akhir', () => {
+    motion(false)
+    document.documentElement.dataset.motion = 'mati'
+    const { container } = render(<RollingNumber value={5555} format={fmt} />)
+    expect(container.textContent).toBe('5555')
+    delete document.documentElement.dataset.motion
+  })
 })

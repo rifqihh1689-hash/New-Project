@@ -78,8 +78,8 @@ export function Hero({ data }: { data: BerandaData }) {
       {/* Cahaya lembut berwarna tipe hari: biru stase, ungu jaga, toska pasca, emas libur. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-28 -right-20 size-72 rounded-full opacity-[0.22] blur-3xl transition-colors duration-700"
-        style={{ background: tint }}
+        className="pointer-events-none absolute -top-36 -right-32 size-96 opacity-30 transition-opacity duration-700"
+        style={{ background: `radial-gradient(closest-side, ${tint}, transparent)` }}
       />
       <div className="relative grid gap-4 lg:grid-cols-[1fr_minmax(300px,380px)] lg:items-end lg:gap-8">
         <div className="min-w-0">

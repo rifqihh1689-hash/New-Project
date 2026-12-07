@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type CSSProperties } from 'react'
 import { useRoute, type RouteName } from './app/router'
 import { useToday } from './app/useToday'
 import { ToastProvider } from './components/Toast'
+import { applyMotion } from './lib/motion'
 import { autoFillDayTypes, freezeLockedDays } from './db/daily'
 import { runRecurring } from './db/money'
 import { autoApplyProposals, compactProposals } from './db/proposals'
@@ -95,6 +96,8 @@ function Shell() {
   )
 
   // Hari yang lewat jendela isi mundur dibekukan saat app dibuka dan saat hari berganti.
+  useEffect(() => applyMotion(), [])
+
   useEffect(() => {
     // Hari stase & Minggu terisi sendiri; pilihan pengguna tidak ditimpa. Jadwal latihan disusun setelahnya.
     void autoFillDayTypes(today).then(() => ensureWeekPlan(today))
@@ -143,10 +146,7 @@ function Shell() {
         </main>
       </div>
       {/* Latar status bar iPhone: isi halaman yang digulir tidak lagi menumpuk di bawah jam & baterai. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-top)] bg-bg/90 backdrop-blur-md md:hidden"
-      />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-top)] bg-bg md:hidden" />
       <TabBar active={route.name} onCapture={() => setCapture(true)} />
       <CaptureSheet open={capture} onClose={() => setCapture(false)} />
       <PwaUpdater />

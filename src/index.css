@@ -263,7 +263,9 @@ body {
 .chart-bar {
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: bar-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: bar-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.chart-hover .chart-bar {
   transition: opacity 0.2s ease-out;
 }
 @keyframes bar-rise {
@@ -294,6 +296,18 @@ body {
     opacity: 0;
     translate: 0 4px;
   }
+}
+
+/* Setelan → Animasi: "ringan" mematikan grafik dan bar; "mati" mematikan semua gerak. */
+[data-motion='ringan'] .chart-bar,
+[data-motion='ringan'] .chart-line,
+[data-motion='ringan'] .chart-after,
+[data-motion='ringan'] .bar-anim,
+[data-motion='mati'] *,
+[data-motion='mati'] *::before,
+[data-motion='mati'] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

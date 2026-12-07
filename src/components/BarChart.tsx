@@ -79,7 +79,7 @@ export function BarChart({ labels, titles, series, format, formatAxis = format, 
       <svg
         ref={box}
         viewBox={`0 0 ${W} ${H}`}
-        className="block h-auto w-full touch-pan-y select-none"
+        className={`block h-auto w-full touch-pan-y select-none ${hover != null ? 'chart-hover' : ''}`}
         role="img"
         aria-labelledby={`${id}-t`}
         onPointerMove={onMove}
@@ -104,7 +104,7 @@ export function BarChart({ labels, titles, series, format, formatAxis = format, 
                 d={bar(gx(i) + k * (barW + 2), s.values[i] ?? 0)}
                 fill={s.color}
                 className="chart-bar"
-                style={{ animationDelay: `${i * 45}ms`, opacity: hover == null || hover === i ? 1 : 0.35 }}
+                style={{ animationDelay: `${Math.min(i * 40, 240)}ms`, opacity: hover == null || hover === i ? 1 : 0.35 }}
               />
             ))}
             <text x={PAD.left + band * i + band / 2} y={H - 6} textAnchor="middle" fontSize="11" fill="var(--faint)">
