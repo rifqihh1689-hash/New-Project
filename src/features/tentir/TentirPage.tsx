@@ -12,6 +12,7 @@ import { useTentirPage, type TentirPageData } from './data'
 import { SessionEditor, type SessionDraft } from './SessionEditor'
 import { MaterialsTab, SlotsTab, StudentsTab } from './TentirPlus'
 import { activePackage, packageUsage } from '../../domain/tentirPlus'
+import { RollingNumber } from '../../components/RollingNumber'
 
 const shortDate = (d: string) => `${Number(d.slice(8))} ${MONTH_NAMES[Number(d.slice(5, 7)) - 1].slice(0, 3)}`
 const hrs = (h: number) => `${formatNumber(h, 1)} j`
@@ -30,7 +31,7 @@ function Tiles({ data }: { data: TentirPageData }) {
       <div className="card">
         <div className="text-xs text-muted">Jam tentir</div>
         <div className="mt-1 text-[22px] font-semibold tabular-nums">
-          {hrs(s.hours)}
+          <RollingNumber value={s.hours} format={hrs} />
           <span className="text-[13px] font-normal text-faint">
             {' '}
             / {cap.min}–{cap.max} j
@@ -42,7 +43,7 @@ function Tiles({ data }: { data: TentirPageData }) {
             style={{ left: `${(cap.min / cap.max) * 100}%`, background: 'color-mix(in srgb, var(--color-tentir) 22%, transparent)' }}
           />
           <div
-            className={`absolute inset-y-0 left-0 rounded-full ${data.state === 'lewat' ? 'bg-danger' : 'bg-tentir'}`}
+            className={`bar-anim absolute inset-y-0 left-0 rounded-full ${data.state === 'lewat' ? 'bg-danger' : 'bg-tentir'}`}
             style={{ width: `${Math.min(100, (s.hours / cap.max) * 100)}%` }}
           />
         </div>
@@ -50,7 +51,9 @@ function Tiles({ data }: { data: TentirPageData }) {
       </div>
       <div className="card">
         <div className="text-xs text-muted">Pemasukan</div>
-        <div className="mt-1 text-[22px] font-semibold tabular-nums">{formatRupiah(s.fee)}</div>
+        <div className="mt-1 text-[22px] font-semibold tabular-nums">
+          <RollingNumber value={s.fee} format={formatRupiah} />
+        </div>
         <p className="mt-2 text-xs text-muted">
           {s.count} sesi · lunas {formatRupiah(s.paid)}
           {s.fee > s.paid ? ` · belum ${formatRupiah(s.fee - s.paid)}` : ''}
@@ -58,7 +61,9 @@ function Tiles({ data }: { data: TentirPageData }) {
       </div>
       <div className="card">
         <div className="text-xs text-muted">Rp per jam</div>
-        <div className="mt-1 text-[22px] font-semibold tabular-nums">{s.perHour ? formatRupiah(s.perHour) : '–'}</div>
+        <div className="mt-1 text-[22px] font-semibold tabular-nums">
+          {s.perHour ? <RollingNumber value={s.perHour} format={formatRupiah} /> : '–'}
+        </div>
         <p className="mt-2 text-xs text-muted">
           {last28.perHour
             ? `Rata-rata 4 minggu ${formatRupiah(last28.perHour)} · ${hrs(last28.hours)}`
@@ -96,7 +101,7 @@ function MonthCard({ data, today }: { data: TentirPageData; today: string }) {
         </span>
       </h3>
       <div className="text-[22px] font-semibold tabular-nums">
-        {hrs(r.hours)}
+        <RollingNumber value={r.hours} format={hrs} />
         <span className="text-[13px] font-normal text-faint">
           {' '}
           / {formatNumber(quota.min, 0)}–{formatNumber(quota.max, 0)} j

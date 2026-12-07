@@ -14,6 +14,7 @@ import { HIDE_DEBT_KEY, useStoredFlag } from '../../app/useStoredFlag'
 import { useUang, type UangData } from './data'
 import { BudgetCard, GoalsCard, RecurringCard } from './Planning'
 import { TransactionForm, type TxDraft } from './TransactionForm'
+import { RollingNumber } from '../../components/RollingNumber'
 
 /** "1,98 jt" / "250 rb": ringkas tapi cukup presisi untuk ubin sempit di HP. */
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 })} jt` : formatRupiahShort(n))
@@ -27,9 +28,11 @@ function Tiles({ data }: { data: UangData }) {
       <div className={`mt-1 truncate text-[17px] font-semibold tabular-nums md:text-[22px] ${tone}`} title={formatRupiah(value)}>
         <span className="sm:hidden">
           {value < 0 ? '−' : ''}
-          {compact(Math.abs(value))}
+          <RollingNumber value={Math.abs(value)} format={compact} />
         </span>
-        <span className="hidden sm:inline">{formatRupiah(value)}</span>
+        <span className="hidden sm:inline">
+          <RollingNumber value={value} format={formatRupiah} />
+        </span>
       </div>
     </div>
   )

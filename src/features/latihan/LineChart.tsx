@@ -109,9 +109,18 @@ export function LineChart({
             </text>
           </g>
         )}
-        <path d={area} fill={color} opacity="0.1" />
-        <path d={path} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={x(last.x)} cy={y(last.y)} r="4" fill={color} stroke="var(--surface)" strokeWidth="2" />
+        <path d={area} fill={color} opacity="0.1" className="chart-after" />
+        <path
+          d={path}
+          pathLength={1}
+          className="chart-line"
+          fill="none"
+          stroke={color}
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <circle className="chart-after" cx={x(last.x)} cy={y(last.y)} r="4" fill={color} stroke="var(--surface)" strokeWidth="2" />
         {!target || Math.abs(y(target.y) - y(last.y)) > 14 ? (
           <text x={x(last.x) + 8} y={y(last.y)} dy="0.32em" fontSize="12" fontWeight="600" fill="var(--text)">
             {format(last.y)}

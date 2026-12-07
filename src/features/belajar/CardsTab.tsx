@@ -12,6 +12,7 @@ import { shrinkImage } from '../../lib/image'
 import { STUDY_SYSTEMS } from '../../domain/study'
 import { formatDateShort } from '../../domain/time'
 import type { Flashcard } from '../../types'
+import { RollingNumber } from '../../components/RollingNumber'
 
 const SESSION = 20
 
@@ -224,7 +225,9 @@ export function CardsTab() {
             <div className="flex items-end justify-between gap-3">
               <div>
                 <div className="text-xs text-muted">Jatuh tempo hari ini</div>
-                <div className="text-[28px] font-semibold tabular-nums">{stats.due}</div>
+                <div className="text-[28px] font-semibold tabular-nums">
+                  <RollingNumber value={stats.due} format={(n) => String(Math.round(n))} />
+                </div>
                 <p className="text-xs text-muted">
                   {stats.total} kartu · {stats.fresh} baru · {stats.mature} sudah mapan (≥ 21 hari)
                 </p>

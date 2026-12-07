@@ -259,6 +259,43 @@ body {
   }
 }
 
+/* Grafik: batang tumbuh dari dasar, garis tergambar dari kiri, sisanya menyusul. */
+.chart-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: bar-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition: opacity 0.2s ease-out;
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.chart-line {
+  stroke-dasharray: 1;
+  animation: line-draw 0.9s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.chart-after {
+  animation: fade-in 0.3s ease-out 0.7s backwards;
+}
+.chart-tip {
+  animation: tip-in 0.16s ease-out;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

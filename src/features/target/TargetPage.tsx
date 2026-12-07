@@ -23,6 +23,7 @@ import {
 } from '../../domain/ppds'
 import { formatDateShort } from '../../domain/time'
 import type { DocStatus, MainQuest, PpdsDoc, Role } from '../../types'
+import { RollingNumber } from '../../components/RollingNumber'
 
 const STATUS_STYLE: Record<DocStatus, string> = {
   belum: 'text-muted border-line',
@@ -354,10 +355,11 @@ function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
       ) : (
         <>
           <div className="text-[22px] font-semibold tabular-nums">
-            {stats.ready} <span className="text-[13px] font-normal text-faint">/ {stats.total} siap</span>
+            <RollingNumber value={stats.ready} format={(n) => String(Math.round(n))} />{' '}
+            <span className="text-[13px] font-normal text-faint">/ {stats.total} siap</span>
           </div>
           <div className="my-2 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
-            <div className="h-full rounded-full bg-orto" style={{ width: `${stats.ratio * 100}%` }} />
+            <div className="bar-anim h-full rounded-full bg-orto" style={{ width: `${stats.ratio * 100}%` }} />
           </div>
           <p className={`text-xs ${stats.overdue ? 'text-danger' : 'text-muted'}`}>
             {stats.overdue
