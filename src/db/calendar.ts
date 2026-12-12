@@ -6,6 +6,7 @@ import { createId, privateId } from '../lib/id'
 import type { CalendarEvent, ISODate } from '../types'
 import { assertNoPatientIdentity, setDayType } from './daily'
 import { db } from './db'
+import { bulkRemove, bulkRestore } from './bulk'
 
 export class CalendarError extends Error {}
 
@@ -65,3 +66,6 @@ export async function deleteEvent(id: string): Promise<CalendarEvent | undefined
 }
 
 export const restoreEvent = (ev: CalendarEvent) => db.events.put(ev)
+
+export const deleteEvents = (ids: Iterable<string>) => bulkRemove(db.events, ids)
+export const restoreEvents = (rows: CalendarEvent[]) => bulkRestore(db.events, rows)

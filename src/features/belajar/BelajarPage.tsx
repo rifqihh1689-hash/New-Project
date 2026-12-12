@@ -2,13 +2,16 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { PageTop } from '../../components/PageTop'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
-import { deleteStudyLog, restoreStudyLog, saveStudyLog, saveStudyTarget } from '../../db/study'
+import { deleteStudyLog, deleteStudyLogs, restoreStudyLog, restoreStudyLogs, saveStudyLog, saveStudyTarget } from '../../db/study'
 import { MIN_FOR_RANKING, STUDY_SYSTEMS } from '../../domain/study'
 import { formatDateShort } from '../../domain/time'
 import { formatNumber } from '../../lib/format'
+import { useSelection } from '../../lib/selection'
 import type { StudyLog } from '../../types'
 import { CardsTab } from './CardsTab'
 import { useBelajar, type BelajarData } from './data'
@@ -100,9 +103,25 @@ function Systems({ data }: { data: BelajarData }) {
 }
 
 function History({ data, onEdit }: { data: BelajarData; onEdit: (l: StudyLog) => void }) {
+  const toast = useToast()
+  const sel = useSelection(data.logs)
+  const removeSelected = async () => {
+    const rows = await deleteStudyLogs(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} catatan soal dihapus.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreStudyLogs(rows) },
+    })
+  }
   return (
     <section className="card">
-      <h2 className="card-title">Riwayat</h2>
+      <h2 className="card-title">
+        Riwayat
+        <span className="ml-auto">
+          <SelectToggle sel={sel} total={data.logs.length} />
+        </span>
+      </h2>
       {!data.logs.length && <p className="text-[13px] text-muted">Belum ada catatan. Catat setelah selesai satu blok soal.</p>}
       <Limited items={data.logs}>
         {(list) => (
@@ -111,9 +130,11 @@ function History({ data, onEdit }: { data: BelajarData; onEdit: (l: StudyLog) =>
               <li key={l.id}>
                 <button
                   type="button"
-                  onClick={() => onEdit(l)}
+                  onClick={() => (sel.active ? sel.toggle(l.id) : onEdit(l))}
+                  aria-pressed={sel.active ? sel.has(l.id) : undefined}
                   className="flex w-full items-center gap-2 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
                 >
+                  {sel.active && <SelectBox checked={sel.has(l.id)} />}
                   <span className="flex-1">
                     {l.system}
                     {l.kind === 'tryout' && <span className="ml-1.5 text-[11px] text-tentir">tryout</span>}
@@ -134,6 +155,9 @@ function History({ data, onEdit }: { data: BelajarData; onEdit: (l: StudyLog) =>
           </ul>
         )}
       </Limited>
+      <SelectBar sel={sel} total={data.logs.length}>
+        <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+      </SelectBar>
     </section>
   )
 }

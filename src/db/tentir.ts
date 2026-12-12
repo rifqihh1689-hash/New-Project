@@ -112,3 +112,16 @@ export async function saveTentirSettings(changes: { rate?: number; min?: number;
     ...(changes.rate != null ? { tentirRate: changes.rate } : {}),
   })
 }
+
+/** Hapus banyak sesi (transaksi gaji tiap sesi ikut dihapus); Urungkan lewat `restoreSessions`. */
+export async function deleteSessions(ids: Iterable<string>): Promise<Removed[]> {
+  const out: Removed[] = []
+  for (const id of ids) {
+    const r = await deleteSession(id)
+    if (r) out.push(r)
+  }
+  return out
+}
+export async function restoreSessions(list: Removed[]): Promise<void> {
+  for (const r of list) await restoreSession(r)
+}

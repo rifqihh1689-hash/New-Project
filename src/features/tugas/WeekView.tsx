@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { routeHref } from '../../app/router'
 import { Limited } from '../../components/Limited'
+import { SelectToggle } from '../../components/SelectBar'
 import { useToast } from '../../components/toast-context'
 import { addTask, moveTasks, PatientIdentityError } from '../../db/daily'
 import { DEFAULT_ROLE_ID } from '../../db/defaults'
@@ -13,6 +14,8 @@ import type { Role, Task } from '../../types'
 import { DAY_TYPE_COLORS } from '../beranda/dayTypeColors'
 import type { WeekDay } from './data'
 import { TaskRow } from './TaskRow'
+import { TaskSelectBar } from './TaskSelectBar'
+import { useSelection } from '../../lib/selection'
 
 interface Props {
   week: WeekDay[]
@@ -32,6 +35,8 @@ export function WeekView({ week, today, roles, filter, focus, onEdit }: Props) {
     () => new Set(week.filter((d) => d.date < today && d.date !== focus && d.tasks.every((t) => t.done)).map((d) => d.date)),
   )
   const [adding, setAdding] = useState<string | null>(null)
+  const everyShown = week.flatMap((d) => (filter ? d.tasks.filter((t) => t.roleId === filter) : d.tasks))
+  const sel = useSelection(everyShown)
   const [title, setTitle] = useState('')
   const phi = title.trim() ? detectPatientIdentity(title) : null
 
@@ -61,6 +66,12 @@ export function WeekView({ week, today, roles, filter, focus, onEdit }: Props) {
 
   return (
     <div className="mt-3 gap-3 lg:columns-2">
+      {everyShown.length > 1 && (
+        <div className="mb-2 flex justify-end">
+          <SelectToggle sel={sel} total={everyShown.length} />
+        </div>
+      )}
+      <TaskSelectBar sel={sel} total={everyShown.length} today={today} />
       {week.map(({ date, type, tasks }) => {
         const shown = filter ? tasks.filter((t) => t.roleId === filter) : tasks
         const done = shown.filter((t) => t.done).length
@@ -151,7 +162,15 @@ export function WeekView({ week, today, roles, filter, focus, onEdit }: Props) {
                       {(list) => (
                         <ul>
                           {list.map((t) => (
-                            <TaskRow key={t.id} task={t} role={role(t.roleId)} onEdit={onEdit} onMove={(x) => void moveOne(x)} compact />
+                            <TaskRow
+                              key={t.id}
+                              task={t}
+                              role={role(t.roleId)}
+                              onEdit={onEdit}
+                              onMove={(x) => void moveOne(x)}
+                              compact
+                              select={sel.active ? { checked: sel.has(t.id), onToggle: () => sel.toggle(t.id) } : undefined}
+                            />
                           ))}
                         </ul>
                       )}

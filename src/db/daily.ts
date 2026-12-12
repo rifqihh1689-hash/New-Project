@@ -9,6 +9,7 @@ import { computeResults, dailyRows, toDayInput, type DailyRow } from '../domain/
 import { createId, privateId } from '../lib/id'
 import type { Day, DayResult, DayType, Habit, ISODate, Task, WorkEnd, XpRules, XpSize } from '../types'
 import { db } from './db'
+import { bulkChange, bulkRemove, bulkRestore } from './bulk'
 import { DEFAULT_ROLE_ID } from './defaults'
 import { loadHabits, loadProfile, loadRoles, rulesOf } from './structure'
 
@@ -291,3 +292,21 @@ export async function freezeLockedDays(today: ISODate): Promise<number> {
   await db.days.bulkPut(toFreeze.map((d) => ({ ...d, frozen: results.get(d.date)!, updatedAt: Date.now() })))
   return toFreeze.length
 }
+
+// ---------- Aksi massal (mode Pilih) ----------
+
+export const deleteTasks = (ids: Iterable<string>) => bulkRemove(db.tasks, ids)
+export const restoreTasks = (rows: Task[]) => bulkRestore(db.tasks, rows)
+
+/** Tandai banyak tugas selesai/belum; mengembalikan keadaan lama untuk Urungkan (`restoreTasks`). */
+export async function setTasksDone(ids: Iterable<string>, done: boolean): Promise<Task[]> {
+  const now = Date.now()
+  return db.transaction('rw', db.tasks, async () => {
+    const rows = (await db.tasks.bulkGet([...ids])).filter((t): t is Task => !!t)
+    await db.tasks.bulkPut(rows.map((t) => (t.done === done ? t : { ...t, done, doneAt: done ? now : null, updatedAt: now })))
+    return rows
+  })
+}
+
+/** Pindahkan banyak tugas ke tanggal lain; mengembalikan keadaan lama untuk Urungkan (`restoreTasks`). */
+export const moveTasksTo = (ids: Iterable<string>, date: ISODate) => bulkChange(db.tasks, ids, { date })

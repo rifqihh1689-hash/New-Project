@@ -5,6 +5,7 @@ import { createId, privateId } from '../lib/id'
 import type { Budget, Category, Debt, ISODate, MonthKey, RecurringRule, Saving, Transaction, TransactionType } from '../types'
 import { assertNoPatientIdentity } from './daily'
 import { db } from './db'
+import { bulkRemove, bulkRestore } from './bulk'
 
 export class MoneyError extends Error {}
 
@@ -258,3 +259,16 @@ export async function restoreGoal(table: 'savings' | 'debts', row: Saving | Debt
   if (table === 'savings') await db.savings.put(row as Saving)
   else await db.debts.put(row as Debt)
 }
+
+/** Hapus banyak transaksi; yang berasal dari sesi Tentir dilewati (dihapus lewat Tentir). */
+export async function deleteTransactions(ids: Iterable<string>): Promise<{ removed: Transaction[]; skipped: number }> {
+  const list = [...ids]
+  const rows = (await db.transactions.bulkGet(list)).filter((t): t is Transaction => !!t)
+  const removable = rows.filter((t) => !t.tentirSessionId)
+  const removed = await bulkRemove(
+    db.transactions,
+    removable.map((t) => t.id),
+  )
+  return { removed, skipped: rows.length - removable.length }
+}
+export const restoreTransactions = (rows: Transaction[]) => bulkRestore(db.transactions, rows)

@@ -3,6 +3,7 @@ import { createId } from '../lib/id'
 import type { ISODate, Note } from '../types'
 import { addTask, assertNoPatientIdentity } from './daily'
 import { db } from './db'
+import { bulkChange, bulkRemove, bulkRestore } from './bulk'
 
 export interface NoteInput {
   id?: string
@@ -40,3 +41,8 @@ export const restoreNote = (n: Note) => db.notes.put(n)
 export async function noteToTask(note: Note, date: ISODate) {
   return addTask({ title: noteTitle(note.text), roleId: note.roleId ?? undefined, date })
 }
+
+export const deleteNotes = (ids: Iterable<string>) => bulkRemove(db.notes, ids)
+export const restoreNotes = (rows: Note[]) => bulkRestore(db.notes, rows)
+/** Ganti peran banyak catatan; mengembalikan keadaan lama untuk Urungkan (`restoreNotes`). */
+export const setNotesRole = (ids: Iterable<string>, roleId: string | null) => bulkChange(db.notes, ids, { roleId: roleId ?? undefined })

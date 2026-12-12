@@ -3,11 +3,14 @@ import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
 import { useToast } from '../../components/toast-context'
-import { deleteCategory, newCategory, saveCategory } from '../../db/money'
+import { deleteCategory, deleteTransactions, newCategory, restoreTransactions, saveCategory } from '../../db/money'
 import { addMonths, formatDateShort, formatMonth, monthOf } from '../../domain/time'
 import { formatRupiah, formatRupiahShort } from '../../lib/format'
+import { useSelection } from '../../lib/selection'
 import type { Category } from '../../types'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { Sheet } from '../../components/Sheet'
 import { FlowDetail, PlanDetail } from './Details'
 import { HIDE_DEBT_KEY, useStoredFlag } from '../../app/useStoredFlag'
@@ -72,14 +75,29 @@ function groupByDate<T extends { date: string }>(list: readonly T[]) {
 }
 
 function Transactions({ data, onEdit, onAdd }: { data: UangData; onEdit: (d: TxDraft) => void; onAdd: () => void }) {
+  const toast = useToast()
+  const sel = useSelection(data.txs)
+  const removeSelected = async () => {
+    const { removed, skipped } = await deleteTransactions(sel.ids)
+    sel.exit()
+    toast({
+      message: `${removed.length} transaksi dihapus${skipped ? `; ${skipped} dari Tentir dilewati (hapus lewat Tentir)` : ''}.`,
+      duration: 8000,
+      tone: skipped ? 'warning' : 'success',
+      action: removed.length ? { label: 'Urungkan', onClick: () => void restoreTransactions(removed) } : undefined,
+    })
+  }
   // Bulan yang ramai bisa ratusan transaksi: yang terbaru dulu, sisanya bila diminta (halaman tetap ringan).
   return (
     <section className="card">
       <h2 className="card-title">
         Transaksi <span className="text-[13px] font-medium text-faint">{data.txs.length}</span>
-        <button type="button" className="btn-primary -my-1 ml-auto py-1.5" onClick={onAdd}>
-          <Plus size={15} aria-hidden="true" /> Transaksi
-        </button>
+        <span className="ml-auto flex items-center gap-2">
+          <SelectToggle sel={sel} total={data.txs.length} />
+          <button type="button" className="btn-primary -my-1 py-1.5" onClick={onAdd}>
+            <Plus size={15} aria-hidden="true" /> Transaksi
+          </button>
+        </span>
       </h2>
       {!data.txs.length && (
         <p className="text-[13px] text-muted">Belum ada transaksi bulan ini. Catat cepat: “25rb makan siang”, “+500rb kiriman”.</p>
@@ -96,9 +114,11 @@ function Transactions({ data, onEdit, onAdd }: { data: UangData; onEdit: (d: TxD
                     <li key={t.id}>
                       <button
                         type="button"
-                        onClick={() => onEdit(t)}
+                        onClick={() => (sel.active ? sel.toggle(t.id) : onEdit(t))}
+                        aria-pressed={sel.active ? sel.has(t.id) : undefined}
                         className="flex w-full items-center gap-2.5 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
                       >
+                        {sel.active && <SelectBox checked={sel.has(t.id)} />}
                         <span className="dot" style={{ background: c.color }} aria-hidden="true" />
                         <span className="flex-1">
                           {t.note || c.name}
@@ -121,6 +141,9 @@ function Transactions({ data, onEdit, onAdd }: { data: UangData; onEdit: (d: TxD
           ))
         }
       </Limited>
+      <SelectBar sel={sel} total={data.txs.length}>
+        <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+      </SelectBar>
     </section>
   )
 }

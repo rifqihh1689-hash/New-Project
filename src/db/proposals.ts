@@ -117,3 +117,34 @@ export async function deleteRejectedProposals(): Promise<Proposal[]> {
 }
 
 export const restoreProposals = (rows: Proposal[]) => db.proposals.bulkPut(rows)
+
+// ---------- Aksi massal (mode Pilih) ----------
+
+/** Hapus banyak usulan yang sudah diputuskan (yang masih menunggu tidak disentuh). */
+export async function deleteProposals(ids: Iterable<string>): Promise<Proposal[]> {
+  const rows = (await db.proposals.bulkGet([...ids])).filter((p): p is Proposal => !!p && p.status !== 'menunggu')
+  await db.proposals.bulkDelete(rows.map((p) => p.id))
+  return rows
+}
+
+/** Setujui banyak usulan sekaligus (semua item per usulan; baris galat/identitas pasien tetap dilewati). */
+export async function approveMany(ids: Iterable<string>, today: ISODate): Promise<{ done: number; failed: number }> {
+  let done = 0
+  let failed = 0
+  for (const id of ids) {
+    try {
+      await approveProposal(id, today)
+      done++
+    } catch {
+      failed++
+    }
+  }
+  return { done, failed }
+}
+
+/** Tolak banyak usulan; mengembalikan id yang benar-benar ditolak (Urungkan = `reopenProposal` tiap id). */
+export async function rejectMany(ids: Iterable<string>): Promise<string[]> {
+  const rows = (await db.proposals.bulkGet([...ids])).filter((p): p is Proposal => !!p && p.status === 'menunggu')
+  for (const p of rows) await rejectProposal(p.id)
+  return rows.map((p) => p.id)
+}

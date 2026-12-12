@@ -2,6 +2,7 @@ import { ArrowRight, Pencil } from 'lucide-react'
 import { Check } from '../../components/Check'
 import { SwipeRow } from '../../components/SwipeRow'
 import { RoleTag } from '../../components/RoleTag'
+import { SelectBox } from '../../components/SelectBox'
 import { toggleSubtask, toggleTask } from '../../db/daily'
 import type { Role, Task } from '../../types'
 
@@ -13,11 +14,28 @@ interface Props {
   onEdit: (t: Task) => void
   onMove?: (t: Task) => void
   compact?: boolean
+  /** Mode Pilih: baris jadi pilihan (tanpa geser/centang), ketuk = pilih. */
+  select?: { checked: boolean; onToggle: () => void }
 }
 
 /** Satu tugas: centang, judul, label peran, XP, subtugas. Dipakai tampilan Hari dan Minggu. */
-export function TaskRow({ task: t, role, onEdit, onMove, compact }: Props) {
+export function TaskRow({ task: t, role, onEdit, onMove, compact, select }: Props) {
   const subDone = t.subtasks.filter((s) => s.done).length
+  if (select)
+    return (
+      <li className="border-t border-line first:border-t-0">
+        <button
+          type="button"
+          onClick={select.onToggle}
+          aria-pressed={select.checked}
+          className={`flex w-full items-center gap-3 px-1 text-left ${compact ? 'py-2' : 'py-2.5'}`}
+        >
+          <SelectBox checked={select.checked} />
+          <span className={`flex-1 ${t.done ? 'text-faint line-through' : ''}`}>{t.title}</span>
+          <RoleTag role={role} compact />
+        </button>
+      </li>
+    )
   return (
     <SwipeRow
       onRight={() => void toggleTask(t)}

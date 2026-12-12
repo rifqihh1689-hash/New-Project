@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import { Limited } from '../../components/Limited'
+import { SelectToggle } from '../../components/SelectBar'
 import { useToast } from '../../components/toast-context'
 import { addTask, moveTasks, moveUndoneToTomorrow, PatientIdentityError } from '../../db/daily'
 import { DEFAULT_ROLE_ID } from '../../db/defaults'
 import { roleLookup } from '../../db/structure'
 import { detectPatientIdentity, PHI_HINT } from '../../domain/phi'
 import { addDays, relativeDayLabel } from '../../domain/time'
+import { useSelection } from '../../lib/selection'
 import type { Role, Task } from '../../types'
 import { TaskRow } from './TaskRow'
+import { TaskSelectBar } from './TaskSelectBar'
 
 interface Props {
   date: string
@@ -28,6 +31,7 @@ export function DayView({ date, today, tasks, roles, filter, onEdit }: Props) {
   const activeRoles = roles.filter((r) => !r.archived)
   const shown = filter ? tasks.filter((t) => t.roleId === filter) : tasks
   const left = tasks.filter((t) => !t.done)
+  const sel = useSelection(shown)
   const next = addDays(date, 1)
   const nextLabel = relativeDayLabel(next, today).toLowerCase()
 
@@ -86,6 +90,12 @@ export function DayView({ date, today, tasks, roles, filter, onEdit }: Props) {
           Mirip identitas pasien ({phi}). {PHI_HINT}
         </p>
       )}
+      {shown.length > 1 && (
+        <div className="mt-2 flex justify-end">
+          <SelectToggle sel={sel} total={shown.length} />
+        </div>
+      )}
+      <TaskSelectBar sel={sel} total={shown.length} today={today} />
       <div className="mt-3">
         {shown.length === 0 && (
           <p className="py-3 text-[13px] text-muted">Belum ada tugas{filter ? ` ${role(filter).name}` : ''} di hari ini.</p>
@@ -94,7 +104,14 @@ export function DayView({ date, today, tasks, roles, filter, onEdit }: Props) {
           {(list) => (
             <ul>
               {list.map((t) => (
-                <TaskRow key={t.id} task={t} role={role(t.roleId)} onEdit={onEdit} onMove={(x) => void moveOne(x)} />
+                <TaskRow
+                  key={t.id}
+                  task={t}
+                  role={role(t.roleId)}
+                  onEdit={onEdit}
+                  onMove={(x) => void moveOne(x)}
+                  select={sel.active ? { checked: sel.has(t.id), onToggle: () => sel.toggle(t.id) } : undefined}
+                />
               ))}
             </ul>
           )}

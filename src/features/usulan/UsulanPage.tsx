@@ -4,16 +4,21 @@ import { useState } from 'react'
 import { routeHref } from '../../app/router'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { PageTop } from '../../components/PageTop'
 import { useToast } from '../../components/toast-context'
 import { useMoneyRefs, type MoneyRefs } from '../../db/money'
 import {
+  approveMany,
   approveProposal,
   COMPACT_AFTER_DAYS,
   deleteProposal,
+  deleteProposals,
   deleteRejectedProposals,
   loadProposals,
   previewProposal,
+  rejectMany,
   rejectProposal,
   reopenProposal,
   restoreProposals,
@@ -22,12 +27,26 @@ import { roleLookup, useRoles } from '../../db/structure'
 import { DAY_TYPE_LABELS } from '../../domain/dayType'
 import { describeItem, itemLabel } from '../../domain/importer'
 import { categoryLookup } from '../../domain/money'
+import { useSelection } from '../../lib/selection'
 import type { Proposal, Role } from '../../types'
 
 const when = (ms: number) =>
   new Date(ms).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-function Pending({ p, roles, money, today }: { p: Proposal; roles: Role[]; money: MoneyRefs; today: string }) {
+function Pending({
+  p,
+  roles,
+  money,
+  today,
+  select,
+}: {
+  p: Proposal
+  roles: Role[]
+  money: MoneyRefs
+  today: string
+  /** Mode Pilih: kartu diringkas jadi satu baris pilihan. */
+  select?: { checked: boolean; onToggle: () => void }
+}) {
   const toast = useToast()
   const role = roleLookup(roles)
   const cat = categoryLookup(money.categories)
@@ -35,6 +54,23 @@ function Pending({ p, roles, money, today }: { p: Proposal; roles: Role[]; money
   const [skipped, setSkipped] = useState<Set<number>>(new Set())
   const usable = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.item && !r.phi)
   const chosen = usable.filter(({ i }) => !skipped.has(i))
+  if (select)
+    return (
+      <button
+        type="button"
+        onClick={select.onToggle}
+        aria-pressed={select.checked}
+        className={`card flex items-center gap-3 text-left ${select.checked ? 'bg-surface-2' : ''}`}
+      >
+        <SelectBox checked={select.checked} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{p.summary || 'Usulan dari Claude'}</span>
+          <span className="block text-xs text-muted">
+            {usable.length} item · {when(p.createdAt)}
+          </span>
+        </span>
+      </button>
+    )
   const approve = async () => {
     try {
       const result = await approveProposal(p.id, today, new Set(chosen.map(({ i }) => i)))
@@ -105,6 +141,16 @@ function Pending({ p, roles, money, today }: { p: Proposal; roles: Role[]; money
 /** Riwayat disembunyikan di balik tombol; yang terbuka pun dibatasi 10 terbaru supaya tidak menumpuk. */
 function History({ decided }: { decided: Proposal[] }) {
   const toast = useToast()
+  const sel = useSelection(decided)
+  const removeSelected = async () => {
+    const rows = await deleteProposals(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} usulan dihapus dari riwayat.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreProposals(rows) },
+    })
+  }
   const [open, setOpen] = useState(false)
   const rejected = decided.filter((p) => p.status === 'ditolak').length
   const remove = async (id: string) => {
@@ -132,6 +178,7 @@ function History({ decided }: { decided: Proposal[] }) {
               Setelah {COMPACT_AFTER_DAYS} hari, rincian item dibuang otomatis; judul dan hasilnya tetap. Menghapus riwayat tidak
               membatalkan yang sudah diterapkan.
             </span>
+            <SelectToggle sel={sel} total={decided.length} />
             {rejected > 0 && (
               <button type="button" className="btn-ghost border border-line px-2.5 py-1 text-xs" onClick={() => void removeRejected()}>
                 Hapus yang ditolak ({rejected})
@@ -142,7 +189,21 @@ function History({ decided }: { decided: Proposal[] }) {
             {(list) => (
               <ul>
                 {list.map((p) => (
-                  <li key={p.id} className="flex items-start gap-1 border-t border-line py-2 text-[13.5px] first:border-t-0">
+                  <li
+                    key={p.id}
+                    className="flex items-start gap-1 border-t border-line py-2 text-[13.5px] first:border-t-0"
+                    onClick={sel.active ? () => sel.toggle(p.id) : undefined}
+                  >
+                    {sel.active && (
+                      <button
+                        type="button"
+                        aria-pressed={sel.has(p.id)}
+                        aria-label={`Pilih usulan: ${p.summary || 'usulan'}`}
+                        className="mt-0.5 mr-1.5"
+                      >
+                        <SelectBox checked={sel.has(p.id)} />
+                      </button>
+                    )}
                     <div className="min-w-0 flex-1">
                       <div className="flex gap-2">
                         <span className="flex-1">{p.summary || 'Usulan dari Claude'}</span>
@@ -153,19 +214,24 @@ function History({ decided }: { decided: Proposal[] }) {
                         {p.result ? ` · ${p.result}` : ''}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="btn-ghost -my-0.5 shrink-0 p-1.5 text-faint"
-                      aria-label={`Hapus dari riwayat: ${p.summary || 'usulan'}`}
-                      onClick={() => void remove(p.id)}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
+                    {!sel.active && (
+                      <button
+                        type="button"
+                        className="btn-ghost -my-0.5 shrink-0 p-1.5 text-faint"
+                        aria-label={`Hapus dari riwayat: ${p.summary || 'usulan'}`}
+                        onClick={() => void remove(p.id)}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </Limited>
+          <SelectBar sel={sel} total={decided.length}>
+            <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+          </SelectBar>
         </>
       )}
     </section>
@@ -179,6 +245,26 @@ export function UsulanPage() {
   const list = useLiveQuery(loadProposals)
   const pending = list?.filter((p) => p.status === 'menunggu') ?? []
   const decided = list?.filter((p) => p.status !== 'menunggu') ?? []
+  const toast = useToast()
+  const sel = useSelection(pending)
+  const approveSelected = async () => {
+    const { done, failed } = await approveMany(sel.ids, today)
+    sel.exit()
+    toast({
+      message: `${done} usulan disetujui${failed ? `, ${failed} gagal` : ''}.`,
+      duration: 6000,
+      tone: failed ? 'warning' : 'success',
+    })
+  }
+  const rejectSelected = async () => {
+    const ids = await rejectMany(sel.ids)
+    sel.exit()
+    toast({
+      message: `${ids.length} usulan ditolak.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void Promise.all(ids.map(reopenProposal)) },
+    })
+  }
   return (
     <>
       <PageTop title="Usulan" />
@@ -189,9 +275,33 @@ export function UsulanPage() {
       </p>
       {list && roles && money && (
         <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+          {pending.length > 1 && (
+            <div className="flex items-center gap-2 lg:col-span-2">
+              <span className="flex-1 text-[13px] text-muted">{pending.length} usulan menunggu</span>
+              <SelectToggle sel={sel} total={pending.length} />
+            </div>
+          )}
           {pending.map((p) => (
-            <Pending key={p.id} p={p} roles={roles} money={money} today={today} />
+            <Pending
+              key={p.id}
+              p={p}
+              roles={roles}
+              money={money}
+              today={today}
+              select={sel.active ? { checked: sel.has(p.id), onToggle: () => sel.toggle(p.id) } : undefined}
+            />
           ))}
+          <SelectBar sel={sel} total={pending.length}>
+            <button
+              type="button"
+              disabled={!sel.count}
+              className="btn-ghost border border-line px-2.5 py-1.5 text-[13px] disabled:opacity-40"
+              onClick={() => void rejectSelected()}
+            >
+              Tolak ({sel.count})
+            </button>
+            <BulkDelete count={sel.count} label="Setujui" verb="setujui" threshold={1} onConfirm={() => void approveSelected()} />
+          </SelectBar>
           {!pending.length && (
             <section className="card">
               <h2 className="card-title">

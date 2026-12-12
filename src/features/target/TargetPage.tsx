@@ -3,12 +3,27 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, BulkSelect, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { PageTop } from '../../components/PageTop'
 import { RoleTag } from '../../components/RoleTag'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
 import { db } from '../../db/db'
-import { deleteDoc, deleteQuest, restoreDoc, restoreQuest, saveDoc, saveQuest, seedDocs, setDocStatus, setQuestStatus } from '../../db/ppds'
+import {
+  deleteDoc,
+  deleteDocs,
+  deleteQuest,
+  restoreDoc,
+  restoreDocs,
+  restoreQuest,
+  setDocsStatus,
+  saveDoc,
+  saveQuest,
+  seedDocs,
+  setDocStatus,
+  setQuestStatus,
+} from '../../db/ppds'
 import { roleLookup, useRoles } from '../../db/structure'
 import {
   activeQuests,
@@ -22,6 +37,7 @@ import {
   STATUS_ORDER,
 } from '../../domain/ppds'
 import { formatDateShort } from '../../domain/time'
+import { useSelection } from '../../lib/selection'
 import type { DocStatus, MainQuest, PpdsDoc, Role } from '../../types'
 import { RollingNumber } from '../../components/RollingNumber'
 
@@ -308,8 +324,27 @@ function DocForm({ draft, onClose }: { draft: DocDraft; onClose: () => void }) {
 function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
   const toast = useToast()
   const [editing, setEditing] = useState<DocDraft | null>(null)
+  const sel = useSelection(docs)
   const stats = docStats(docs, today)
   const next = nextDeadline(docs)
+  const removeSelected = async () => {
+    const rows = await deleteDocs(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} butir dihapus.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreDocs(rows) },
+    })
+  }
+  const changeStatus = async (status: string) => {
+    const before = await setDocsStatus(sel.ids, status as DocStatus)
+    sel.exit()
+    toast({
+      message: `${before.length} butir: ${STATUS_LABELS[status as DocStatus]}.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreDocs(before) },
+    })
+  }
   const cycle = async (d: PpdsDoc) => {
     const to = STATUS_ORDER[(STATUS_ORDER.indexOf(d.status) + 1) % STATUS_ORDER.length]
     const prev = await setDocStatus(d.id, to)
@@ -330,13 +365,16 @@ function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
     <section className="card">
       <h2 className="card-title">
         Persiapan PPDS
-        <button
-          type="button"
-          className="btn-primary -my-1 ml-auto py-1.5"
-          onClick={() => setEditing({ name: '', group: 'berkas', status: 'belum', due: '', note: '' })}
-        >
-          <Plus size={15} aria-hidden="true" /> Butir
-        </button>
+        <span className="ml-auto flex items-center gap-2">
+          <SelectToggle sel={sel} total={docs.length} />
+          <button
+            type="button"
+            className="btn-primary -my-1 py-1.5"
+            onClick={() => setEditing({ name: '', group: 'berkas', status: 'belum', due: '', note: '' })}
+          >
+            <Plus size={15} aria-hidden="true" /> Butir
+          </button>
+        </span>
       </h2>
       {!docs.length ? (
         <div className="text-[13px] text-muted">
@@ -378,8 +416,20 @@ function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
                     <ul>
                       {shown.map((d) => (
                         <li key={d.id} className="flex items-center gap-2 border-t border-line py-2 first:border-t-0">
+                          {sel.active && (
+                            <button
+                              type="button"
+                              aria-pressed={sel.has(d.id)}
+                              aria-label={`Pilih butir: ${d.name}`}
+                              className="-m-2 p-2"
+                              onClick={() => sel.toggle(d.id)}
+                            >
+                              <SelectBox checked={sel.has(d.id)} />
+                            </button>
+                          )}
                           <button
                             type="button"
+                            disabled={sel.active}
                             className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11.5px] ${STATUS_STYLE[d.status]}`}
                             aria-label={`Status ${d.name}: ${STATUS_LABELS[d.status]}. Ketuk untuk mengganti.`}
                             onClick={() => void cycle(d)}
@@ -390,7 +440,16 @@ function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
                             type="button"
                             className="min-w-0 flex-1 text-left text-[13.5px]"
                             onClick={() =>
-                              setEditing({ id: d.id, name: d.name, group: d.group, status: d.status, due: d.due ?? '', note: d.note ?? '' })
+                              sel.active
+                                ? sel.toggle(d.id)
+                                : setEditing({
+                                    id: d.id,
+                                    name: d.name,
+                                    group: d.group,
+                                    status: d.status,
+                                    due: d.due ?? '',
+                                    note: d.note ?? '',
+                                  })
                             }
                           >
                             <span className={d.status === 'siap' ? 'text-muted line-through' : ''}>{d.name}</span>
@@ -411,6 +470,15 @@ function Docs({ docs, today }: { docs: PpdsDoc[]; today: string }) {
                 </Limited>
               </div>
             ))}
+          <SelectBar sel={sel} total={docs.length}>
+            <BulkSelect
+              count={sel.count}
+              label="Ubah status"
+              options={STATUS_ORDER.map((st) => ({ value: st, label: STATUS_LABELS[st] }))}
+              onPick={(v) => void changeStatus(v)}
+            />
+            <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+          </SelectBar>
         </>
       )}
       <Sheet open={!!editing} title={editing?.id ? 'Ubah butir' : 'Butir baru'} onClose={() => setEditing(null)}>
