@@ -106,7 +106,7 @@ describe('aksi massal', () => {
     expect(await rejectMany([p1.id])).toEqual([p1.id])
     expect(await rejectMany([p1.id])).toEqual([])
     const res = await approveMany([p2.id, p1.id], TODAY)
-    expect(res).toEqual({ done: 1, failed: 1 })
+    expect(res).toEqual({ done: 1, failed: 1, review: 0 })
     const removed = await deleteProposals([p1.id, p2.id, p3.id])
     expect(removed.map((p) => p.id).sort()).toEqual([p1.id, p2.id].sort())
     expect((await loadProposals()).map((p) => p.id)).toEqual([p3.id])

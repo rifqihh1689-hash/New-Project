@@ -435,6 +435,13 @@ export interface Proposal extends Stamped {
     tasks: { id: string; row: Task | null }[]
     planned: { id: string; row: PlannedWorkout | null }[]
     days: { date: ISODate; day: Day | null; habitLogs: HabitLog[]; mutabaahLogs: MutabaahLog[] }[]
+    /** Kartu tanpa gambar (gambar tidak ikut disalin ke snapshot). */
+    cards?: { id: string; row: Flashcard | null }[]
+    notes?: { id: string; row: Note | null }[]
+    transactions?: { id: string; row: Transaction | null }[]
+    /** Sesi tentir beserta transaksi pemasukannya (`tx`). */
+    sessions?: { id: string; row: TentirSession | null; tx: Transaction | null }[]
+    habits?: { id: string; row: Habit | null }[]
   }
 }
 

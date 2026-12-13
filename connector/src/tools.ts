@@ -16,7 +16,7 @@ import {
 import { computeResults, dailyRows } from '../../src/domain/dayRows'
 import { inDay, muscleOf, nextDay, SPLITS } from '../../src/domain/exerciseCatalog'
 import { IMPORT_ITEM_GUIDE } from '../../src/domain/importGuide'
-import { describeItem, itemLabel, parseImport, type EditRefs } from '../../src/domain/importer'
+import { describeItem, editExtraRefs, itemLabel, parseImport, type EditRefs } from '../../src/domain/importer'
 import { categoriesFor, categoryLookup, mergeCategories, summarize as summarizeMoney } from '../../src/domain/money'
 import { currentPhase } from '../../src/domain/phase'
 import { detectPatientIdentity } from '../../src/domain/phi'
@@ -51,11 +51,13 @@ import type {
   Day,
   Debt,
   Exercise,
+  Flashcard,
   Habit,
   HabitLog,
   MainQuest,
   MutabaahItem,
   MutabaahLog,
+  Note,
   Phase,
   PlannedWorkout,
   Profile,
@@ -139,17 +141,23 @@ function range(args: Record<string, unknown>, today: string, defaultDays: number
 
 /** Data terkini untuk item ubah/hapus (sama dengan `loadEditRefs` di app). */
 async function loadEditRefs(store: Store): Promise<EditRefs> {
-  const [events, tasks, planned, days] = await Promise.all([
+  const [events, tasks, planned, days, cards, notes, transactions, sessions, habits] = await Promise.all([
     store.all<CalendarEvent>('events'),
     store.all<Task>('tasks'),
     store.all<PlannedWorkout>('plannedWorkouts'),
     store.all<Day>('days'),
+    store.all<Flashcard>('flashcards'),
+    store.all<Note>('notes'),
+    store.all<Transaction>('transactions'),
+    store.all<TentirSession>('tentirSessions'),
+    store.all<Habit>('habits'),
   ])
   return {
     events,
     tasks,
     planned,
     jaga: days.filter((d) => d.type === 'jaga').map((d) => ({ date: d.date, shift: d.jagaShift ?? null })),
+    ...editExtraRefs({ cards, notes, transactions, sessions, habits: mergeWithDefaults(DEFAULT_HABITS, habits) }),
   }
 }
 
@@ -366,6 +374,7 @@ const TABLES: Record<string, string | null> = {
   mainQuests: null,
   tentirSessions: 'date',
   notes: null,
+  flashcards: null,
   transactions: 'date',
   budgets: null,
   savings: null,
@@ -419,6 +428,9 @@ const listRecords: ToolDef = {
         .filter((r) => (!from || String(r[field]) >= from) && (!to || String(r[field]) <= to))
         .sort((a, b) => String(a[field]).localeCompare(String(b[field])))
     }
+    // Gambar kartu tidak ikut (besar & tak berguna di percakapan); cukup tahu ada atau tidak.
+    if (table === 'flashcards')
+      rows = rows.map(({ frontImage, backImage, ...rest }) => ({ ...rest, hasImage: !!(frontImage || backImage) }))
     return { table, count: rows.length, rows: rows.slice(-limit) }
   },
 }
@@ -595,7 +607,7 @@ const getSchedule: ToolDef = {
 const propose: ToolDef = {
   name: 'propose',
   title: 'Kirim usulan',
-  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), dan kartu ulasan UKMPPD. Juga mengubah atau menghapus agenda, tugas, sesi latihan terjadwal, dan jaga yang sudah ada (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui; ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
+  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), dan kartu ulasan UKMPPD. Juga mengubah atau menghapus data yang sudah ada: agenda, tugas, sesi latihan terjadwal, jaga, kartu, catatan, transaksi, sesi tentir, dan habit (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui (item hapus tidak dicentang otomatis); ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
 
 Format item:
 ${IMPORT_ITEM_GUIDE}
@@ -685,6 +697,6 @@ export const INSTRUCTIONS = `Qawwam adalah app pengatur hidup pribadi seorang ko
 - Kartu ulasan UKMPPD (pengulangan berjarak) dibuat lewat propose jenis "kartu" (depan = pertanyaan/konsep, belakang = jawaban + alasan). Satu konsep per kartu, ringkas, mudah dijawab dari ingatan; bisa dari catatan pengguna atau soal yang sering salah.
 - Catatan harian dari percakapan ("semalam tidur 23.30–05.00, qailulah 1 jam, tilawah, lari", "hari ini berat") dikirim lewat propose berisi item jenis "harian" saja: langsung tercatat tanpa persetujuan dan bisa diurungkan pengguna. Pakai nama habit & mutaba'ah persis seperti di get_overview. Jangan menebak tidur atau suasana hati yang tidak disebut pengguna. Dari satu sumber belajar, cakup SEMUA konsep (bukan hanya tabel ringkasan), pecah jadi beberapa usulan (maks. 100 item) per subtopik, dan beri "perlu_gambar" untuk diagnosis visual; kamu tidak bisa mengirim gambar, pengguna melampirkannya di app.
 - Jadwal: get_schedule memberi satu linimasa per hari (ritme + tentir + agenda + latihan + jam tidur) beserta bentrok. Program latihan dimasukkan ke jam lewat propose "sesi_latihan"; hormati pemulihan (tidak ada latihan di hari jaga/pasca-jaga, jangan memotong tidur).
-- Mengganti/memindah/menghapus agenda, tugas, sesi latihan, atau jaga yang sudah ada: propose item "ubah"/"hapus" dengan id dari get_schedule (agenda & latihan) atau list_records (events, tasks, plannedWorkouts); jaga dihapus per tanggal. Tetap masuk Usulan, bisa diurungkan. Hapus hanya yang diminta pengguna; bila ada beberapa yang cocok dan tidak jelas mana, tanyakan dulu.
+- Mengganti/memindah/menghapus data yang sudah ada (agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, habit): propose item "ubah"/"hapus" dengan id dari get_schedule (agenda & latihan) atau list_records (events, tasks, plannedWorkouts, flashcards, notes, transactions, tentirSessions, habits); jaga dihapus per tanggal; habit hanya diubah (nonaktifkan lewat aktif=tidak), tidak dihapus. Tetap masuk Usulan, bisa diurungkan. Hapus hanya yang diminta pengguna; bila ada beberapa yang cocok dan tidak jelas mana, tanyakan dulu.
 - JANGAN pernah menulis identitas pasien (nama, No. RM, tanggal lahir, "Tn./Ny. + nama").
 Mulai dengan get_overview.`
