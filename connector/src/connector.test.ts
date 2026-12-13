@@ -366,6 +366,30 @@ describe('jadwal terpadu', () => {
     const notJaga = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', objek: 'jaga', tanggal: '2026-11-05' }] })
     expect(notJaga.content[0].text).toMatch(/bukan hari jaga/)
   })
+  it('propose buku: katalog Perpustakaan lolos pratinjau; list_records books; tautan bukan https ditolak', async () => {
+    const c = cloud()
+    const ok = await call(c, 'propose', {
+      summary: 'Katalog Ortopedi',
+      items: [
+        {
+          jenis: 'buku',
+          judul: 'Apley',
+          sistem: 'Muskuloskeletal',
+          stase: 'Ortopedi',
+          jenis_buku: 'buku ajar',
+          ukuran_mb: 48.2,
+          drive_id: '1AbCdEfGhIjKlMn',
+        },
+        { jenis: 'buku', judul: 'Atlas EKG', jenis_buku: 'atlas', link: 'https://drive.google.com/file/d/xyz/view' },
+      ],
+    })
+    expect(ok.isError).toBeUndefined()
+    expect(ok.content[0].text).toMatch(/Apley · buku ajar · Muskuloskeletal · Ortopedi/)
+    const bad = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'buku', judul: 'A', link: 'http://x.y/z' }] })
+    expect(bad.isError).toBe(true)
+    const list = (await call(c, 'list_records', { table: 'books' })).structuredContent as { count: number }
+    expect(list.count).toBe(0)
+  })
   it('propose ubah/hapus kartu, catatan, transaksi, sesi tentir, habit; list_records flashcards tanpa gambar', async () => {
     const c = cloud()
     const base = { createdAt: 1, updatedAt: 1 }

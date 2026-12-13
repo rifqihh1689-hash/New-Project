@@ -375,6 +375,7 @@ const TABLES: Record<string, string | null> = {
   tentirSessions: 'date',
   notes: null,
   flashcards: null,
+  books: null,
   transactions: 'date',
   budgets: null,
   savings: null,
@@ -607,7 +608,7 @@ const getSchedule: ToolDef = {
 const propose: ToolDef = {
   name: 'propose',
   title: 'Kirim usulan',
-  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), dan kartu ulasan UKMPPD. Juga mengubah atau menghapus data yang sudah ada: agenda, tugas, sesi latihan terjadwal, jaga, kartu, catatan, transaksi, sesi tentir, dan habit (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui (item hapus tidak dicentang otomatis); ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
+  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), kartu ulasan UKMPPD, dan katalog buku Perpustakaan (jenis "buku"). Juga mengubah atau menghapus data yang sudah ada: agenda, tugas, sesi latihan terjadwal, jaga, kartu, catatan, transaksi, sesi tentir, dan habit (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui (item hapus tidak dicentang otomatis); ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
 
 Format item:
 ${IMPORT_ITEM_GUIDE}
@@ -694,6 +695,7 @@ export const INSTRUCTIONS = `Qawwam adalah app pengatur hidup pribadi seorang ko
 - XP ala MBAPPE OS: Σ XP selesai (maks. 100) × pengali tidur 24 jam; lolos bila ≥ 60% isi hari selesai; jaga/pasca tidak memutus streak. Mutaba'ah tanpa skor.
 - Prinsip: hadiah untuk pemulihan, bukan volume; maksimal 3 Main Quest aktif; kuota sampingan (tentir dll.) 9–15 jam/minggu.
 - Catatan uang dari percakapan ("tadi beli buku 150rb", "dapat kiriman 1,5jt", "bayar utang kakak 500rb", "nabung 1jt ke dana jembatan") dikirim lewat propose sebagai pemasukan/pengeluaran/cicilan/setoran, juga utang baru. Nama utang & tabungan ada di get_overview → uang.
+- Katalog Perpustakaan (buku ajar di Google Drive): propose item jenis "buku" (judul, sistem, stase, jenis_buku, ukuran_mb, drive_id, link); maks. 100 item per usulan, pecah per sistem. Cek list_records table=books dulu; yang sudah ada otomatis dilewati.
 - Kartu ulasan UKMPPD (pengulangan berjarak) dibuat lewat propose jenis "kartu" (depan = pertanyaan/konsep, belakang = jawaban + alasan). Satu konsep per kartu, ringkas, mudah dijawab dari ingatan; bisa dari catatan pengguna atau soal yang sering salah.
 - Catatan harian dari percakapan ("semalam tidur 23.30–05.00, qailulah 1 jam, tilawah, lari", "hari ini berat") dikirim lewat propose berisi item jenis "harian" saja: langsung tercatat tanpa persetujuan dan bisa diurungkan pengguna. Pakai nama habit & mutaba'ah persis seperti di get_overview. Jangan menebak tidur atau suasana hati yang tidak disebut pengguna. Dari satu sumber belajar, cakup SEMUA konsep (bukan hanya tabel ringkasan), pecah jadi beberapa usulan (maks. 100 item) per subtopik, dan beri "perlu_gambar" untuk diagnosis visual; kamu tidak bisa mengirim gambar, pengguna melampirkannya di app.
 - Jadwal: get_schedule memberi satu linimasa per hari (ritme + tentir + agenda + latihan + jam tidur) beserta bentrok. Program latihan dimasukkan ke jam lewat propose "sesi_latihan"; hormati pemulihan (tidak ada latihan di hari jaga/pasca-jaga, jangan memotong tidur).
