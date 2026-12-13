@@ -6,6 +6,7 @@ export type RouteName =
   | 'tugas'
   | 'kalender'
   | 'belajar'
+  | 'perpustakaan'
   | 'tentir'
   | 'uang'
   | 'habit'
@@ -25,6 +26,7 @@ export const ROUTES: readonly RouteName[] = [
   'tugas',
   'kalender',
   'belajar',
+  'perpustakaan',
   'tentir',
   'uang',
   'habit',

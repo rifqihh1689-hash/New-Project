@@ -28,6 +28,7 @@ import type {
   Role,
   Saving,
   StudyLog,
+  Book,
   Flashcard,
   PlannedWorkout,
   PpdsDoc,
@@ -56,6 +57,7 @@ export type QawwamDB = Dexie & {
   notes: EntityTable<Note, 'id'>
   studyLogs: EntityTable<StudyLog, 'id'>
   flashcards: EntityTable<Flashcard, 'id'>
+  books: EntityTable<Book, 'id'>
   ppdsDocs: EntityTable<PpdsDoc, 'id'>
   plannedWorkouts: EntityTable<PlannedWorkout, 'id'>
   pushSubs: EntityTable<PushSub, 'id'>
@@ -151,6 +153,11 @@ export const SCHEMA_V8_ADDITIONS = {
   pushSubs: 'id',
 } as const
 
+/** Tabel baru di skema v9 (Perpustakaan: katalog buku ajar di Drive). */
+export const SCHEMA_V9_ADDITIONS = {
+  books: 'id, system, rotation',
+} as const
+
 export function createDatabase(name: string = DB_NAME): QawwamDB {
   const db = new Dexie(name, { addons: [dexieCloud] }) as QawwamDB
   db.version(1).stores(SCHEMA_V1)
@@ -191,6 +198,18 @@ export function createDatabase(name: string = DB_NAME): QawwamDB {
     ...SCHEMA_V6_ADDITIONS,
     ...SCHEMA_V7_ADDITIONS,
     ...SCHEMA_V8_ADDITIONS,
+  })
+  // v9: Perpustakaan (katalog buku ajar dari Drive).
+  db.version(9).stores({
+    ...SCHEMA_V1,
+    ...SCHEMA_V2_ADDITIONS,
+    ...SCHEMA_V3_ADDITIONS,
+    ...SCHEMA_V4_ADDITIONS,
+    ...SCHEMA_V5_ADDITIONS,
+    ...SCHEMA_V6_ADDITIONS,
+    ...SCHEMA_V7_ADDITIONS,
+    ...SCHEMA_V8_ADDITIONS,
+    ...SCHEMA_V9_ADDITIONS,
   })
   return db
 }

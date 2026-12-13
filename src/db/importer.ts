@@ -6,6 +6,7 @@ import { createId } from '../lib/id'
 import type { DayType, RitmeSlot } from '../types'
 import { setJaga, saveEvent } from './calendar'
 import { applyEdits, isEditItem } from './edits'
+import { addBooks } from './library'
 import { saveCard } from './cards'
 import { addTask } from './daily'
 import { db } from './db'
@@ -32,6 +33,8 @@ export interface ImportSummary {
   setoran: number
   kartu: number
   kartuSkipped: number
+  buku: number
+  bukuSkipped: number
   sesi: number
   harian: number
   /** Nama habit/mutaba'ah di catatan harian yang tidak dikenali. */
@@ -69,6 +72,8 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     setoran: 0,
     kartu: 0,
     kartuSkipped: 0,
+    buku: 0,
+    bukuSkipped: 0,
     sesi: 0,
     harian: 0,
     harianUnknown: [],
@@ -246,6 +251,13 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
       sum.kartu++
     }
   }
+  // Buku perpustakaan: ID Drive yang sama (atau judul + jenis yang sama) dilewati.
+  const books = items.filter((it): it is Extract<ImportItem, { kind: 'buku' }> => it.kind === 'buku')
+  if (books.length) {
+    const added = await addBooks(books)
+    sum.buku = added.added
+    sum.bukuSkipped = added.skipped
+  }
   // Sesi latihan terjadwal: satu per jenis per hari (yang sudah ada di tanggal itu diganti), tidak digeser penjadwal.
   for (const it of items) {
     if (it.kind !== 'sesi') continue
@@ -291,6 +303,8 @@ export function summaryText(s: ImportSummary): string {
     s.harianUnknown.length && `tidak dikenali: ${s.harianUnknown.join(', ')}`,
     s.kartu && `${s.kartu} kartu ulasan`,
     s.kartuSkipped && `${s.kartuSkipped} kartu sudah ada`,
+    s.buku && `${s.buku} buku perpustakaan`,
+    s.bukuSkipped && `${s.bukuSkipped} buku sudah ada`,
     s.uangSkipped && `${s.uangSkipped} catatan uang dilewati (sudah ada / utang-tabungan tidak ditemukan)`,
     s.diubah && `${s.diubah} data diubah`,
     s.dihapus && `${s.dihapus} data dihapus`,

@@ -1,4 +1,5 @@
 import type {
+  BookType,
   CalendarEvent,
   Category,
   Chapter,
@@ -22,6 +23,7 @@ import { DEFAULT_CATEGORIES, guessCategory, matchCategory, parseAmount } from '.
 import { parseIngredients } from './menu'
 import { DAY_TYPES } from './dayType'
 import { isWeekend, JAGA_HARI_KERJA_RANGE, JAGA_SHIFTS, jagaLabel, type JagaShift } from './jaga'
+import { driveLink, isDriveId, parseBookType, safeLink, BOOK_TYPES } from './library'
 import { STUDY_SYSTEMS } from './study'
 import { detectPatientIdentity } from './phi'
 import { guessRole, matchRole, type RoleRef } from './quickCapture'
@@ -42,6 +44,7 @@ export type ImportKind =
   | 'cicilan'
   | 'setoran'
   | 'kartu'
+  | 'buku'
   | 'sesi'
   | 'harian'
   | 'ubah'
@@ -60,6 +63,7 @@ export const IMPORT_KINDS: ImportKind[] = [
   'cicilan',
   'setoran',
   'kartu',
+  'buku',
   'sesi',
   'harian',
   'ubah',
@@ -79,6 +83,7 @@ export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   cicilan: 'Cicilan utang',
   setoran: 'Setoran tabungan',
   kartu: 'Kartu ulasan',
+  buku: 'Buku perpustakaan',
   sesi: 'Sesi latihan terjadwal',
   harian: 'Catatan harian',
   ubah: 'Ubah data',
@@ -229,6 +234,7 @@ export type ImportItem =
   | { kind: 'setoran'; name: string; amount: number; date: ISODate }
   /** Kartu ulasan UKMPPD (pengulangan berjarak). */
   | { kind: 'kartu'; front: string; back: string; system?: string; imageHint?: string }
+  | { kind: 'buku'; title: string; type: BookType; system?: string; rotation?: string; sizeMb?: number; driveId?: string; link: string }
   /** Catatan harian dari percakapan: tidur, habit, mutaba'ah, suasana hati. Diterapkan otomatis (bisa diurungkan). */
   | {
       kind: 'harian'
@@ -332,6 +338,19 @@ const COLUMN_ALIASES: Record<string, string> = {
   belakang: 'belakang',
   jawaban: 'belakang',
   back: 'belakang',
+  stase: 'stase',
+  rotasi: 'stase',
+  jenis_buku: 'jenis_buku',
+  golongan: 'jenis_buku',
+  tipe_buku: 'jenis_buku',
+  bentuk: 'jenis_buku',
+  ukuran_mb: 'ukuran_mb',
+  size_mb: 'ukuran_mb',
+  drive_id: 'drive_id',
+  id_drive: 'drive_id',
+  link: 'link',
+  tautan: 'link',
+  url: 'link',
   sistem: 'sistem',
   system: 'sistem',
   bidang: 'sistem',
@@ -445,6 +464,11 @@ const KIND_ALIASES: Record<string, ImportKind> = {
   kartu_ulasan: 'kartu',
   flashcard: 'kartu',
   flashcards: 'kartu',
+  buku: 'buku',
+  buku_ajar: 'buku',
+  perpustakaan: 'buku',
+  book: 'buku',
+  books: 'buku',
   sesi: 'sesi',
   harian: 'harian',
   catatan_harian: 'harian',
@@ -1287,6 +1311,37 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       const imageHint = (r.perlu_gambar ?? '').trim().slice(0, 120)
       return { items: [{ kind, front, back, ...(system ? { system } : {}), ...(imageHint ? { imageHint } : {}) }] }
     }
+    case 'buku': {
+      if (!title) return { error: 'Buku butuh "judul".' }
+      if (title.length > 200) return { error: 'Judul buku terlalu panjang (maks. 200 huruf).' }
+      const rawType = (r.jenis_buku ?? '').trim()
+      const type = rawType ? parseBookType(rawType) : 'buku ajar'
+      if (!type) return { error: `Jenis buku "${rawType}" tidak dikenali (${BOOK_TYPES.join(', ')}).` }
+      const driveId = (r.drive_id ?? '').trim()
+      if (driveId && !isDriveId(driveId)) return { error: `drive_id "${driveId}" tidak valid.` }
+      const rawLink = (r.link ?? '').trim()
+      const link = rawLink ? safeLink(rawLink) : driveId ? driveLink(driveId) : null
+      if (!link)
+        return { error: rawLink ? `Tautan "${rawLink.slice(0, 60)}" harus https://…` : 'Buku butuh "link" (https) atau "drive_id".' }
+      const system = STUDY_SYSTEMS.find((x) => normKey(x) === normKey(r.sistem ?? ''))
+      const rotation = (r.stase ?? '').trim().slice(0, 60)
+      const rawSize = (r.ukuran_mb ?? '').trim()
+      const size = rawSize ? Number(rawSize.replace(',', '.')) : NaN
+      return {
+        items: [
+          {
+            kind,
+            title,
+            type,
+            link,
+            ...(system ? { system } : {}),
+            ...(rotation ? { rotation } : {}),
+            ...(Number.isFinite(size) && size >= 0 ? { sizeMb: Math.round(size * 10) / 10 } : {}),
+            ...(driveId ? { driveId } : {}),
+          },
+        ],
+      }
+    }
     case 'cicilan':
     case 'setoran': {
       const what = kind === 'cicilan' ? 'utang' : 'tabungan'
@@ -1444,6 +1499,8 @@ export function describeItem(
       return `${item.before} → ${describeChanges(item.changes, roleName, categoryName)}`
     case 'kartu':
       return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}${item.imageHint ? ' · perlu gambar' : ''}`
+    case 'buku':
+      return `${item.title} · ${item.type}${item.system ? ` · ${item.system}` : ''}${item.rotation ? ` · ${item.rotation}` : ''}`
   }
 }
 

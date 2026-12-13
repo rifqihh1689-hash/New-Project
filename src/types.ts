@@ -327,6 +327,24 @@ export interface Material extends Stamped {
   note: string
 }
 
+/** Jenis buku di Perpustakaan. */
+export type BookType = 'buku ajar' | 'atlas' | 'panduan' | 'catatan'
+
+/** Satu entri katalog Perpustakaan: buku ajar di Google Drive (hanya katalog, bukan berkasnya). */
+export interface Book extends Stamped {
+  title: string
+  /** Sistem UKMPPD (daftar sama dengan kartu ulasan); kosong = belum dikelompokkan. */
+  system?: string
+  /** Stase terkait (teks bebas, mis. "Ortopedi"). */
+  rotation?: string
+  type: BookType
+  sizeMb?: number
+  /** ID berkas di Drive; dipakai juga untuk mencegah entri ganda. */
+  driveId?: string
+  /** Tautan https yang dibuka saat buku dipilih. */
+  link: string
+}
+
 export interface Note extends Stamped {
   text: string
   roleId: string | null

@@ -39,6 +39,8 @@ const MuhasabahPage = lazy(() => import('./features/muhasabah/MuhasabahPage').th
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const TugasPage = lazy(() => import('./features/tugas/TugasPage').then((m) => ({ default: m.TugasPage })))
 
+const PerpustakaanPage = lazy(() => import('./features/perpustakaan/PerpustakaanPage').then((m) => ({ default: m.PerpustakaanPage })))
+
 function Page({ name, date }: { name: RouteName; date: string | null }) {
   switch (name) {
     case 'beranda':
@@ -49,6 +51,8 @@ function Page({ name, date }: { name: RouteName; date: string | null }) {
       return <MuhasabahPage date={date} />
     case 'belajar':
       return <BelajarPage />
+    case 'perpustakaan':
+      return <PerpustakaanPage />
     case 'target':
       return <TargetPage />
     case 'habit':
