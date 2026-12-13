@@ -3,6 +3,7 @@ import { createId } from '../lib/id'
 import type { DocStatus, ISODate, MainQuest, PpdsDoc } from '../types'
 import { assertNoPatientIdentity } from './daily'
 import { db } from './db'
+import { bulkChange, bulkRemove, bulkRestore } from './bulk'
 
 // ---------- Berkas ----------
 
@@ -111,3 +112,7 @@ export async function deleteQuest(id: string): Promise<MainQuest | undefined> {
 }
 
 export const restoreQuest = (q: MainQuest) => db.mainQuests.put(q)
+
+export const deleteDocs = (ids: Iterable<string>) => bulkRemove(db.ppdsDocs, ids)
+export const restoreDocs = (rows: PpdsDoc[]) => bulkRestore(db.ppdsDocs, rows)
+export const setDocsStatus = (ids: Iterable<string>, status: PpdsDoc['status']) => bulkChange(db.ppdsDocs, ids, { status })

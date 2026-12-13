@@ -2,11 +2,14 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
+import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { useToast } from '../../components/toast-context'
-import { saveTentirSettings, setPaid } from '../../db/tentir'
+import { deleteSessions, restoreSessions, saveTentirSettings, setPaid } from '../../db/tentir'
 import { isLate, monthRecap, sessionRange, type CapacityState } from '../../domain/tentir'
 import { addDays, addMonths, DAY_SHORT, formatDateShort, formatMonth, monthOf, MONTH_NAMES, weekday, weekStart } from '../../domain/time'
 import { formatNumber, formatRupiah } from '../../lib/format'
+import { useSelection } from '../../lib/selection'
 import type { TentirSession } from '../../types'
 import { useTentirPage, type TentirPageData } from './data'
 import { SessionEditor, type SessionDraft } from './SessionEditor'
@@ -169,12 +172,28 @@ function Days({ data, today, onAdd }: { data: TentirPageData; today: string; onA
   )
 }
 
-function SessionRow({ s, limit, onEdit }: { s: TentirSession; limit: string | null; onEdit: () => void }) {
+function SessionRow({
+  s,
+  limit,
+  onEdit,
+  select,
+}: {
+  s: TentirSession
+  limit: string | null
+  onEdit: () => void
+  select?: { checked: boolean; onToggle: () => void }
+}) {
   const toast = useToast()
   const late = isLate(s, limit)
   return (
     <li className="flex items-start gap-2 border-t border-line py-2 first:border-t-0">
-      <button type="button" onClick={onEdit} className="flex flex-1 items-start gap-2.5 text-left">
+      <button
+        type="button"
+        onClick={select ? select.onToggle : onEdit}
+        aria-pressed={select?.checked}
+        className="flex flex-1 items-start gap-2.5 text-left"
+      >
+        {select && <SelectBox checked={select.checked} />}
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[11px] font-semibold">{s.student}</span>
         <span className="flex-1 text-[13.5px]">
           {s.topic || 'Tanpa topik'}
@@ -184,36 +203,52 @@ function SessionRow({ s, limit, onEdit }: { s: TentirSession; limit: string | nu
           </span>
         </span>
       </button>
-      <button
-        type="button"
-        aria-pressed={s.paid}
-        onClick={() =>
-          void setPaid(s, !s.paid).then(() =>
-            toast({
-              message: s.paid ? `Sesi ${s.student} ditandai belum lunas.` : `Sesi ${s.student} lunas · masuk pemasukan.`,
-              duration: 6000,
-              action: { label: 'Urungkan', onClick: () => void setPaid(s, s.paid) },
-            }),
-          )
-        }
-        aria-label={s.paid ? `Sesi ${s.student} lunas; ketuk untuk menandai belum` : `Tandai sesi ${s.student} lunas`}
-        className={`chip py-1 text-xs ${s.paid ? 'border-transparent bg-ok text-white' : ''}`}
-      >
-        {s.paid ? 'Lunas' : 'Belum'}
-      </button>
+      {!select && (
+        <button
+          type="button"
+          aria-pressed={s.paid}
+          onClick={() =>
+            void setPaid(s, !s.paid).then(() =>
+              toast({
+                message: s.paid ? `Sesi ${s.student} ditandai belum lunas.` : `Sesi ${s.student} lunas · masuk pemasukan.`,
+                duration: 6000,
+                action: { label: 'Urungkan', onClick: () => void setPaid(s, s.paid) },
+              }),
+            )
+          }
+          aria-label={s.paid ? `Sesi ${s.student} lunas; ketuk untuk menandai belum` : `Tandai sesi ${s.student} lunas`}
+          className={`chip py-1 text-xs ${s.paid ? 'border-transparent bg-ok text-white' : ''}`}
+        >
+          {s.paid ? 'Lunas' : 'Belum'}
+        </button>
+      )}
     </li>
   )
 }
 
 function Sessions({ data, onEdit, onAdd }: { data: TentirPageData; onEdit: (s: TentirSession) => void; onAdd: () => void }) {
+  const toast = useToast()
+  const sel = useSelection(data.sessions)
+  const removeSelected = async () => {
+    const rows = await deleteSessions(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} sesi dihapus (transaksi lunasnya ikut dihapus).`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreSessions(rows) },
+    })
+  }
   const byDate = data.dates.map((d) => ({ d, list: data.sessions.filter((s) => s.date === d) })).filter((g) => g.list.length)
   return (
     <section className="card">
       <h2 className="card-title">
         Sesi <span className="text-[13px] font-medium text-faint">{data.sessions.length}</span>
-        <button type="button" onClick={onAdd} className="btn-primary -my-1 ml-auto py-1.5">
-          <Plus size={15} aria-hidden="true" /> Sesi
-        </button>
+        <span className="ml-auto flex items-center gap-2">
+          <SelectToggle sel={sel} total={data.sessions.length} />
+          <button type="button" onClick={onAdd} className="btn-primary -my-1 py-1.5">
+            <Plus size={15} aria-hidden="true" /> Sesi
+          </button>
+        </span>
       </h2>
       {!byDate.length && <p className="text-[13px] text-muted">Belum ada sesi di minggu ini.</p>}
       {byDate.map((g) => (
@@ -221,11 +256,20 @@ function Sessions({ data, onEdit, onAdd }: { data: TentirPageData; onEdit: (s: T
           <div className="text-xs font-medium tracking-wide text-faint uppercase">{formatDateShort(g.d)}</div>
           <ul>
             {g.list.map((s) => (
-              <SessionRow key={s.id} s={s} limit={data.limit} onEdit={() => onEdit(s)} />
+              <SessionRow
+                key={s.id}
+                s={s}
+                limit={data.limit}
+                onEdit={() => onEdit(s)}
+                select={sel.active ? { checked: sel.has(s.id), onToggle: () => sel.toggle(s.id) } : undefined}
+              />
             ))}
           </ul>
         </div>
       ))}
+      <SelectBar sel={sel} total={data.sessions.length}>
+        <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+      </SelectBar>
     </section>
   )
 }

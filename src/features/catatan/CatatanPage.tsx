@@ -1,20 +1,35 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ListTodo, Pin, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, BulkSelect, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { PageTop } from '../../components/PageTop'
 import { RoleTag } from '../../components/RoleTag'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
 import { deleteTask } from '../../db/daily'
 import { db } from '../../db/db'
-import { deleteNote, noteToTask, restoreNote, saveNote, setPinned, type NoteInput } from '../../db/notes'
+import {
+  deleteNote,
+  deleteNotes,
+  noteToTask,
+  restoreNote,
+  restoreNotes,
+  saveNote,
+  setNotesRole,
+  setPinned,
+  type NoteInput,
+} from '../../db/notes'
 import { roleLookup, useRoles } from '../../db/structure'
 import { filterNotes, NOTE_COLORS } from '../../domain/notes'
 import { detectPatientIdentity } from '../../domain/phi'
 import { formatDateShort, relativeDayLabel } from '../../domain/time'
+import { useSelection } from '../../lib/selection'
 import type { Note, Role } from '../../types'
+
+const NO_NOTES: Note[] = []
 
 const dateOf = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10)
 
@@ -133,8 +148,28 @@ export function CatatanPage() {
   const [roleId, setRoleId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Note | NoteInput | null>(null)
   const role = roleLookup(roles)
+  const toast = useToast()
+  const shown = useMemo(() => (notes ? filterNotes(notes, query, roleId) : NO_NOTES), [notes, query, roleId])
+  const sel = useSelection(shown)
   if (!notes || !roles) return <PageTop title="Catatan" />
-  const shown = filterNotes(notes, query, roleId)
+  const removeSelected = async () => {
+    const rows = await deleteNotes(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} catatan dihapus.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreNotes(rows) },
+    })
+  }
+  const changeRole = async (value: string) => {
+    const before = await setNotesRole(sel.ids, value === '' ? null : value)
+    sel.exit()
+    toast({
+      message: `${before.length} catatan: peran diganti.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreNotes(before) },
+    })
+  }
   const counts = new Map<string, number>()
   for (const n of notes) counts.set(n.roleId ?? 'tanpa', (counts.get(n.roleId ?? 'tanpa') ?? 0) + 1)
   const chip = (id: string | null, label: string, count: number) => (
@@ -163,6 +198,7 @@ export function CatatanPage() {
             aria-label="Cari catatan"
           />
         </label>
+        <SelectToggle sel={sel} total={shown.length} />
         <button
           type="button"
           className="btn-primary"
@@ -196,14 +232,18 @@ export function CatatanPage() {
                 >
                   <button
                     type="button"
-                    onClick={() => setEditing(n)}
-                    className="block w-full p-4 text-left"
-                    aria-label={`Buka catatan ${first}`}
+                    onClick={() => (sel.active ? sel.toggle(n.id) : setEditing(n))}
+                    aria-pressed={sel.active ? sel.has(n.id) : undefined}
+                    className={`flex w-full items-start gap-3 p-4 text-left ${sel.active && sel.has(n.id) ? 'bg-surface-2' : ''}`}
+                    aria-label={sel.active ? `Pilih catatan ${first}` : `Buka catatan ${first}`}
                   >
-                    <div className="font-medium">{first}</div>
-                    {rest.join('\n').trim() && (
-                      <p className="mt-1 line-clamp-6 text-[13px] whitespace-pre-line text-muted">{rest.join('\n').trim()}</p>
-                    )}
+                    {sel.active && <SelectBox checked={sel.has(n.id)} />}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{first}</div>
+                      {rest.join('\n').trim() && (
+                        <p className="mt-1 line-clamp-6 text-[13px] whitespace-pre-line text-muted">{rest.join('\n').trim()}</p>
+                      )}
+                    </div>
                   </button>
                   <div className="flex items-center gap-2 px-4 pb-3 text-[11.5px] text-faint">
                     {n.roleId && <RoleTag role={role(n.roleId)} compact />}
@@ -228,6 +268,18 @@ export function CatatanPage() {
           </div>
         )}
       </Limited>
+      <SelectBar sel={sel} total={shown.length}>
+        <BulkSelect
+          count={sel.count}
+          label="Ganti peran"
+          options={[
+            { value: '__kosong', label: '(tanpa peran)' },
+            ...roles.filter((r) => !r.archived).map((r) => ({ value: r.id, label: r.name })),
+          ]}
+          onPick={(v) => void changeRole(v)}
+        />
+        <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+      </SelectBar>
       <Editor draft={editing} roles={roles} onClose={() => setEditing(null)} />
     </>
   )

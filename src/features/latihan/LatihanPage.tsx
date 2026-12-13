@@ -2,12 +2,15 @@ import { Dumbbell, Footprints, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
+import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { useToast } from '../../components/toast-context'
-import { deleteWorkout, newExercise, restoreWorkout, saveSplit, saveTargets } from '../../db/training'
+import { deleteWorkout, deleteWorkouts, newExercise, restoreWorkout, restoreWorkouts, saveSplit, saveTargets } from '../../db/training'
 import { MUSCLE_LABELS, muscleOf, SPLITS } from '../../domain/exerciseCatalog'
 import { formatDuration, formatPace, parseDuration, riegel, type Readiness, type StrengthAction } from '../../domain/training'
 import { addDays, formatDateShort, MONTH_NAMES } from '../../domain/time'
 import { formatNumber } from '../../lib/format'
+import { useSelection } from '../../lib/selection'
 import type { Exercise, RunType, TrainingSplit, Workout } from '../../types'
 import { CatalogSheet } from './Catalog'
 import { useLatihan, type LatihanData } from './data'
@@ -355,17 +358,41 @@ function describe(w: Workout, names: Map<string, string>): string {
 function Recent({ data }: { data: LatihanData }) {
   const toast = useToast()
   const names = new Map(data.exercises.map((e) => [e.id, e.name]))
+  const sel = useSelection(data.recent)
+  const removeSelected = async () => {
+    const rows = await deleteWorkouts(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} sesi dihapus.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreWorkouts(rows) },
+    })
+  }
   const remove = async (id: string) => {
     const w = await deleteWorkout(id)
     if (w) toast({ message: 'Sesi dihapus.', action: { label: 'Urungkan', onClick: () => void restoreWorkout(w) } })
   }
   return (
     <section className="card">
-      <h2 className="card-title">Riwayat</h2>
+      <h2 className="card-title">
+        Riwayat
+        <span className="ml-auto">
+          <SelectToggle sel={sel} total={data.recent.length} />
+        </span>
+      </h2>
       {!data.recent.length && <p className="text-[13px] text-muted">Belum ada.</p>}
       <ul>
         {data.recent.map((w) => (
-          <li key={w.id} className="flex items-start gap-2 border-t border-line py-2 first:border-t-0">
+          <li
+            key={w.id}
+            className="flex items-start gap-2 border-t border-line py-2 first:border-t-0"
+            onClick={sel.active ? () => sel.toggle(w.id) : undefined}
+          >
+            {sel.active && (
+              <button type="button" aria-pressed={sel.has(w.id)} aria-label={`Pilih sesi ${formatDateShort(w.date)}`} className="mt-0.5">
+                <SelectBox checked={sel.has(w.id)} />
+              </button>
+            )}
             {w.kind === 'lari' ? (
               <Footprints size={15} className="mt-0.5 shrink-0 text-pulih" aria-hidden="true" />
             ) : (
@@ -376,12 +403,17 @@ function Recent({ data }: { data: LatihanData }) {
               <span className="block">{describe(w, names)}</span>
               {w.note && <span className="block text-xs text-faint">{w.note}</span>}
             </span>
-            <button type="button" className="btn-ghost p-1.5" onClick={() => void remove(w.id)} aria-label="Hapus sesi">
-              <Trash2 size={14} aria-hidden="true" />
-            </button>
+            {!sel.active && (
+              <button type="button" className="btn-ghost p-1.5" onClick={() => void remove(w.id)} aria-label="Hapus sesi">
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      <SelectBar sel={sel} total={data.recent.length}>
+        <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+      </SelectBar>
     </section>
   )
 }

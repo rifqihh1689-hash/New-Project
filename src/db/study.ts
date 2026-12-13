@@ -4,6 +4,7 @@ import { DEFAULT_STUDY_WEEKLY } from '../domain/study'
 import { saveCard } from './cards'
 import { assertNoPatientIdentity } from './daily'
 import { db } from './db'
+import { bulkRemove, bulkRestore } from './bulk'
 import { loadProfile, updateProfile } from './structure'
 
 export interface WrongCard {
@@ -61,3 +62,6 @@ export async function saveStudyTarget(changes: Partial<StudyTarget>): Promise<vo
   if (!Number.isInteger(next.weeklyQuestions) || next.weeklyQuestions < 1) throw new Error('Target soal per minggu minimal 1.')
   await updateProfile({ study: next })
 }
+
+export const deleteStudyLogs = (ids: Iterable<string>) => bulkRemove(db.studyLogs, ids)
+export const restoreStudyLogs = (rows: StudyLog[]) => bulkRestore(db.studyLogs, rows)

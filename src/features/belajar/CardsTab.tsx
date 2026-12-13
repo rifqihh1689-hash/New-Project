@@ -3,12 +3,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { ImagePlus, Image as ImageIcon, Plus, X } from 'lucide-react'
 import { useToday } from '../../app/useToday'
 import { Limited } from '../../components/Limited'
+import { BulkDelete, BulkSelect, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { SelectBox } from '../../components/SelectBox'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
-import { deleteCard, gradeCard, restoreCard, saveCard } from '../../db/cards'
+import { deleteCard, deleteCards, gradeCard, restoreCard, restoreCards, saveCard, setCardsSystem } from '../../db/cards'
 import { db } from '../../db/db'
 import { cardStats, dueQueue, GRADES, intervalLabel, schedule, type Grade } from '../../domain/srs'
 import { shrinkImage } from '../../lib/image'
+import { useSelection } from '../../lib/selection'
 import { STUDY_SYSTEMS } from '../../domain/study'
 import { formatDateShort } from '../../domain/time'
 import type { Flashcard } from '../../types'
@@ -204,15 +207,37 @@ function CardForm({ draft, today, onClose }: { draft: Draft; today: string; onCl
   )
 }
 
+const NO_CARDS: Flashcard[] = []
+
 export function CardsTab() {
   const today = useToday()
+  const toast = useToast()
   const cards = useLiveQuery(() => db.flashcards.toArray(), [])
+  const sel = useSelection(cards ?? NO_CARDS)
   const [queue, setQueue] = useState<Flashcard[] | null>(null)
   const [editing, setEditing] = useState<Draft | null>(null)
   if (!cards) return null
   const stats = cardStats(cards, today)
   const sorted = [...cards].sort((a, b) => a.due.localeCompare(b.due) || a.front.localeCompare(b.front))
   const blank: Draft = { front: '', back: '', system: '' }
+  const removeSelected = async () => {
+    const rows = await deleteCards(sel.ids)
+    sel.exit()
+    toast({
+      message: `${rows.length} kartu dihapus.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreCards(rows) },
+    })
+  }
+  const changeSystem = async (system: string) => {
+    const before = await setCardsSystem(sel.ids, system)
+    sel.exit()
+    toast({
+      message: `${before.length} kartu: sistem ${system || 'dikosongkan'}.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void restoreCards(before) },
+    })
+  }
   return (
     <>
       {queue ? (
@@ -243,9 +268,12 @@ export function CardsTab() {
           <section className="card mt-3">
             <h2 className="card-title">
               Semua kartu <span className="text-[13px] font-medium text-faint">{cards.length}</span>
-              <button type="button" className="btn-primary -my-1 ml-auto py-1.5" onClick={() => setEditing(blank)}>
-                <Plus size={15} aria-hidden="true" /> Kartu
-              </button>
+              <span className="ml-auto flex items-center gap-2">
+                <SelectToggle sel={sel} total={cards.length} />
+                <button type="button" className="btn-primary -my-1 py-1.5" onClick={() => setEditing(blank)}>
+                  <Plus size={15} aria-hidden="true" /> Kartu
+                </button>
+              </span>
             </h2>
             {!cards.length && (
               <p className="text-[13px] text-muted">
@@ -261,18 +289,22 @@ export function CardsTab() {
                       <button
                         type="button"
                         onClick={() =>
-                          setEditing({
-                            id: c.id,
-                            front: c.front,
-                            back: c.back,
-                            system: c.system ?? '',
-                            frontImage: c.frontImage,
-                            backImage: c.backImage,
-                            imageHint: c.imageHint,
-                          })
+                          sel.active
+                            ? sel.toggle(c.id)
+                            : setEditing({
+                                id: c.id,
+                                front: c.front,
+                                back: c.back,
+                                system: c.system ?? '',
+                                frontImage: c.frontImage,
+                                backImage: c.backImage,
+                                imageHint: c.imageHint,
+                              })
                         }
+                        aria-pressed={sel.active ? sel.has(c.id) : undefined}
                         className="flex w-full items-start gap-2 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
                       >
+                        {sel.active && <SelectBox checked={sel.has(c.id)} />}
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2">{c.front}</span>
                           <span className="block text-xs text-muted">
@@ -294,6 +326,15 @@ export function CardsTab() {
               )}
             </Limited>
           </section>
+          <SelectBar sel={sel} total={cards.length}>
+            <BulkSelect
+              count={sel.count}
+              label="Ganti sistem"
+              options={[{ value: '__kosong', label: '(tanpa sistem)' }, ...STUDY_SYSTEMS.map((x) => ({ value: x, label: x }))]}
+              onPick={(v) => void changeSystem(v)}
+            />
+            <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
+          </SelectBar>
         </>
       )}
       <Sheet open={!!editing} title={editing?.id ? 'Ubah kartu' : 'Kartu baru'} onClose={() => setEditing(null)}>

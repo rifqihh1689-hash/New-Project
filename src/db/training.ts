@@ -5,6 +5,7 @@ import { groupOf, type CatalogItem } from '../domain/exerciseCatalog'
 import type { Exercise, ISODate, TrainingSplit, TrainingTargets, Workout } from '../types'
 import { assertNoPatientIdentity, setHabitDone } from './daily'
 import { db } from './db'
+import { bulkRemove, bulkRestore } from './bulk'
 import { DEFAULT_EXERCISES, DEFAULT_PROFILE, mergeWithDefaults } from './defaults'
 import { loadHabits, loadProfile, updateProfile } from './structure'
 
@@ -136,3 +137,6 @@ export async function loadWorkouts(from?: ISODate): Promise<Workout[]> {
   const list = from ? await db.workouts.where('date').aboveOrEqual(from).toArray() : await db.workouts.toArray()
   return list.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
 }
+
+export const deleteWorkouts = (ids: Iterable<string>) => bulkRemove(db.workouts, ids)
+export const restoreWorkouts = (rows: Workout[]) => bulkRestore(db.workouts, rows)

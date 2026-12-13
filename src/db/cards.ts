@@ -3,6 +3,7 @@ import { newCard, review, type Grade } from '../domain/srs'
 import type { Flashcard, ISODate } from '../types'
 import { assertNoPatientIdentity } from './daily'
 import { db } from './db'
+import { bulkChange, bulkRemove, bulkRestore } from './bulk'
 
 export interface CardInput {
   id?: string
@@ -59,3 +60,11 @@ export async function gradeCard(id: string, grade: Grade, today: ISODate): Promi
   await db.flashcards.put({ ...review(card, grade, today), updatedAt: Date.now() })
   return card
 }
+
+// ---------- Aksi massal (mode Pilih) ----------
+
+export const deleteCards = (ids: Iterable<string>) => bulkRemove(db.flashcards, ids)
+export const restoreCards = (rows: Flashcard[]) => bulkRestore(db.flashcards, rows)
+/** Ganti sistem banyak kartu; mengembalikan keadaan lama untuk Urungkan (`restoreCards`). Kosong = tanpa sistem. */
+export const setCardsSystem = (ids: Iterable<string>, system: string) =>
+  bulkChange(db.flashcards, ids, { system: system.trim() || undefined })
