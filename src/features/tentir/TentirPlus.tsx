@@ -20,7 +20,7 @@ import { normalizeClock } from '../../domain/ritme'
 import { sessionEnd, summarize } from '../../domain/tentir'
 import { fillTemplate, freeSlots, longDate, MESSAGE_TEMPLATES, packageUsage, slotsMessage } from '../../domain/tentirPlus'
 import { addMonths, formatMonth, monthOf } from '../../domain/time'
-import { formatRupiah } from '../../lib/format'
+import { formatNumber, formatRupiah } from '../../lib/format'
 import type { Material, Student, TentirPackage } from '../../types'
 import type { TentirPageData } from './data'
 
@@ -76,7 +76,14 @@ export function StudentsTab({ data, today }: { data: TentirPageData; today: stri
                     <span className="block text-xs text-muted tabular-nums">
                       {sessions.length} sesi · {formatRupiah(summarize(sessions).fee)}
                       {s.rate ? ` · tarif ${formatRupiah(s.rate)}/j` : ''}
-                      {unpaid.length ? <span className="text-uang"> · {unpaid.length} belum dibayar</span> : ''}
+                      {unpaid.length ? (
+                        <span className="text-uang">
+                          {' '}
+                          · {unpaid.length} belum dibayar ({formatNumber(summarize(unpaid).hours, 1)} j)
+                        </span>
+                      ) : (
+                        ''
+                      )}
                     </span>
                   </button>
                   <button
@@ -362,6 +369,7 @@ function MessageBody({ initials, data, today }: { initials: string; data: Tentir
     jam: next?.start ?? '(jam)',
     selesai: end != null ? clock(end) : '(selesai)',
     jumlah: String(unpaid.length),
+    totaljam: formatNumber(summarize(unpaid).hours, 1),
     total: formatRupiah(unpaid.reduce((a, s) => a + s.fee, 0)),
     paket: pkg?.name ?? '(paket)',
     sisa: pkg ? String(packageUsage(pkg, data.allSessions).left) : '0',

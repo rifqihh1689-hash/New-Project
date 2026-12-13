@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capacityState, monthRecap, dayTentir, hoursByDay, isLate, parseTentir, sessionRange, summarize } from './tentir'
+import { capacityState, monthRecap, dayTentir, hoursByDay, isLate, parseTentir, sessionRange, summarize, unpaidByStudent } from './tentir'
 
 const s = (start: string | null, hours: number, fee = 85_000 * hours, paid = false, date = '2026-11-05') => ({
   start,
@@ -65,5 +65,36 @@ describe('tentir', () => {
     expect(r).toMatchObject({ hours: 3, fee: 255_000, paid: 170_000, count: 2, state: 'kurang' })
     expect(r.quota).toEqual({ min: 38.6, max: 64.3 }) // 30 hari = 4,2857 minggu
     expect(monthRecap([], '2026-11', { min: 9, max: 15 }).state).toBe('kosong')
+  })
+})
+
+describe('rekap belum dibayar per murid', () => {
+  const x = (student: string, date: string, hours: number, paid = false, packageId: string | null = null) => ({
+    student,
+    date,
+    hours,
+    fee: packageId ? 0 : hours * 85_000,
+    paid,
+    packageId,
+  })
+  it('jumlahkan jam & Rp per murid, abaikan yang lunas, paket, dan sesi mendatang', () => {
+    const rows = unpaidByStudent(
+      [
+        x('AB', '2026-12-01', 1.5),
+        x('AB', '2026-12-03', 1.25),
+        x('CD', '2026-12-02', 3),
+        x('CD', '2026-12-04', 1, true),
+        x('EF', '2026-12-05', 1, true, 'pk'),
+        x('GH', '2026-12-20', 2),
+      ],
+      '2026-12-09',
+    )
+    expect(rows).toEqual([
+      { student: 'CD', count: 1, hours: 3, fee: 255_000, since: '2026-12-02' },
+      { student: 'AB', count: 2, hours: 2.8, fee: 233_750, since: '2026-12-01' },
+    ])
+  })
+  it('kosong bila semua sudah dibayar', () => {
+    expect(unpaidByStudent([x('AB', '2026-12-01', 1, true)], '2026-12-09')).toEqual([])
   })
 })

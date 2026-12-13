@@ -84,6 +84,7 @@ export interface TemplateVars {
   jam: string
   selesai: string
   jumlah: string
+  totaljam: string
   total: string
   paket: string
   sisa: string
@@ -101,7 +102,11 @@ export const MESSAGE_TEMPLATES: { key: string; label: string; text: string }[] =
     label: 'Pengingat H-1',
     text: 'Pengingat: besok {tanggal} {jam} tentir {topik}. Siapkan pertanyaan yang mau dibahas ya.',
   },
-  { key: 'tagihan', label: 'Tagihan', text: 'Halo {inisial}, rekap tentir: {jumlah} sesi belum dibayar, total {total}. Terima kasih!' },
+  {
+    key: 'tagihan',
+    label: 'Tagihan',
+    text: 'Halo {inisial}, rekap tentir: {jumlah} sesi ({totaljam} jam) belum dibayar, total {total}. Terima kasih!',
+  },
   { key: 'paket', label: 'Sisa paket', text: 'Halo {inisial}, paket {paket} tersisa {sisa} sesi. Mau dijadwalkan kapan?' },
 ]
 
