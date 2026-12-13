@@ -55,7 +55,8 @@ function Pending({
   const role = roleLookup(roles)
   const cat = categoryLookup(money.categories)
   const rows = previewProposal(p, roles, today, money, records)
-  const [skipped, setSkipped] = useState<Set<number>>(new Set())
+  // Item hapus tidak dicentang dari awal: harus sengaja dipilih.
+  const [skipped, setSkipped] = useState<Set<number>>(() => new Set(rows.flatMap((r, i) => (r.item?.kind === 'hapus' ? [i] : []))))
   const usable = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.item && !r.phi)
   const chosen = usable.filter(({ i }) => !skipped.has(i))
   if (select)
@@ -276,12 +277,12 @@ export function UsulanPage() {
   const toast = useToast()
   const sel = useSelection(pending)
   const approveSelected = async () => {
-    const { done, failed } = await approveMany(sel.ids, today)
+    const { done, failed, review } = await approveMany(sel.ids, today)
     sel.exit()
     toast({
-      message: `${done} usulan disetujui${failed ? `, ${failed} gagal` : ''}.`,
-      duration: 6000,
-      tone: failed ? 'warning' : 'success',
+      message: `${done} usulan disetujui${failed ? `, ${failed} gagal` : ''}${review ? `; ${review} berisi hapus (tinjau satu per satu)` : ''}.`,
+      duration: review ? 9000 : 6000,
+      tone: failed || review ? 'warning' : 'success',
     })
   }
   const rejectSelected = async () => {
@@ -299,8 +300,9 @@ export function UsulanPage() {
       <h1 className="mt-4 text-[26px] font-semibold tracking-tight md:hidden">Usulan</h1>
       <p className="mt-2 max-w-[640px] text-[13px] text-muted md:mt-3">
         Semua yang ditulis Claude lewat connector masuk ke sini dulu. Pilih item yang mau dipakai, lalu setujui. Claude juga bisa
-        mengusulkan mengubah atau menghapus agenda, tugas, sesi latihan, dan jaga, tapi tidak ada yang berubah sebelum kamu setujui, dan
-        setelah disetujui masih bisa diurungkan dari Riwayat. Item yang mirip identitas pasien tidak pernah ditulis.
+        mengusulkan mengubah atau menghapus agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, dan habit. Item hapus
+        berwarna merah dan tidak dicentang otomatis; tidak ada yang berubah sebelum kamu setujui, dan setelah disetujui masih bisa
+        diurungkan dari Riwayat. Item yang mirip identitas pasien tidak pernah ditulis.
       </p>
       {list && roles && money && records && (
         <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">

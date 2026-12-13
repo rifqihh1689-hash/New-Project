@@ -1,6 +1,6 @@
 # Connector Qawwam untuk Claude
 
-Server MCP kecil (Cloudflare Worker, paket gratis) yang membuat Claude bisa **membaca** data Qawwam dari Dexie Cloud dan **mengirim usulan** ke halaman Usulan. Claude tidak bisa mengubah atau menghapus data langsung: ia hanya bisa _mengusulkan_ ubah/hapus agenda, tugas, sesi latihan, dan jaga, dan setiap usulan kamu setujui dulu di app, item per item (ubah/hapus bisa diurungkan dari Riwayat).
+Server MCP kecil (Cloudflare Worker, paket gratis) yang membuat Claude bisa **membaca** data Qawwam dari Dexie Cloud dan **mengirim usulan** ke halaman Usulan. Claude tidak bisa mengubah atau menghapus data langsung: ia hanya bisa _mengusulkan_ ubah/hapus agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, dan habit, dan setiap usulan kamu setujui dulu di app, item per item (ubah/hapus bisa diurungkan dari Riwayat).
 
 ## Alat yang tersedia
 
@@ -10,7 +10,7 @@ Server MCP kecil (Cloudflare Worker, paket gratis) yang membuat Claude bisa **me
 | `get_summary(from, to)`         | Ringkasan per hari + total (tidur, XP, lolos, tugas per peran, habit, mutaba'ah, tentir, latihan, lembur). Cocok untuk Muhasabah                                                    |
 | `list_records(table, from, to)` | Data mentah satu tabel                                                                                                                                                              |
 | `get_training_plan`             | Resep sesi beban berikutnya, proyeksi bench, rencana lari minggu ini                                                                                                                |
-| `propose(summary, items)`       | Kirim usulan (tugas, jadwal jaga, habit, stase, ritme, menu; juga ubah/hapus agenda, tugas, sesi latihan, jaga) → halaman **Usulan**                                                |
+| `propose(summary, items)`       | Kirim usulan (tugas, jadwal jaga, habit, stase, ritme, menu; juga ubah/hapus agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, habit) → halaman **Usulan** |
 
 Semua hitungan memakai kode yang sama dengan app (`src/domain`), jadi XP dan resep latihan identik.
 

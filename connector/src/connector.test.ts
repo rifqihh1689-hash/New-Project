@@ -366,6 +366,94 @@ describe('jadwal terpadu', () => {
     const notJaga = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', objek: 'jaga', tanggal: '2026-11-05' }] })
     expect(notJaga.content[0].text).toMatch(/bukan hari jaga/)
   })
+  it('propose ubah/hapus kartu, catatan, transaksi, sesi tentir, habit; list_records flashcards tanpa gambar', async () => {
+    const c = cloud()
+    const base = { createdAt: 1, updatedAt: 1 }
+    c.data.flashcards = [
+      {
+        id: 'crd_a',
+        front: 'Fraktur Colles?',
+        back: 'Distal radius',
+        source: 'manual',
+        due: '2026-11-05',
+        interval: 0,
+        ease: 2.5,
+        reps: 0,
+        lapses: 0,
+        ...base,
+      },
+      {
+        id: 'crd_img',
+        front: 'EKG?',
+        back: 'AF',
+        frontImage: { type: 'image/png' },
+        source: 'manual',
+        due: '2026-11-05',
+        interval: 0,
+        ease: 2.5,
+        reps: 0,
+        lapses: 0,
+        ...base,
+      },
+    ].map((r) => c.cloud(r))
+    c.data.notes = [{ id: 'nte_a', text: 'Catatan lama', roleId: null, color: null, pinned: false, ...base }].map((r) => c.cloud(r))
+    c.data.transactions = [
+      { id: 'trx_a', amount: 50000, type: 'expense', categoryId: '#cat:makan', date: '2026-11-04', note: 'makan', ...base },
+      {
+        id: 'trx_t',
+        amount: 85000,
+        type: 'income',
+        categoryId: '#cat:tentir',
+        date: '2026-11-04',
+        note: 'Tentir AB',
+        tentirSessionId: 'tnt_a',
+        ...base,
+      },
+    ].map((r) => c.cloud(r))
+    c.data.tentirSessions = [
+      {
+        id: 'tnt_a',
+        student: 'AB',
+        topic: 'Fraktur',
+        date: '2026-11-04',
+        start: null,
+        hours: 1,
+        fee: 85000,
+        paid: true,
+        transactionId: 'trx_t',
+        ...base,
+      },
+    ].map((r) => c.cloud(r))
+
+    const list = (await call(c, 'list_records', { table: 'flashcards' })).structuredContent as { rows: Record<string, unknown>[] }
+    expect(list.rows.find((r) => r.id === 'crd_img')).toMatchObject({ hasImage: true })
+    expect(list.rows.every((r) => !('frontImage' in r))).toBe(true)
+
+    const ok = await call(c, 'propose', {
+      summary: 'Rapikan',
+      items: [
+        { jenis: 'ubah', objek: 'kartu', id: 'crd_a', belakang: 'Radius distal, dorsal' },
+        { jenis: 'ubah', objek: 'catatan', id: 'nte_a', sematkan: 'ya' },
+        { jenis: 'ubah', objek: 'transaksi', id: 'trx_a', jumlah: '75000' },
+        { jenis: 'hapus', objek: 'sesi_tentir', id: 'tnt_a' },
+        { jenis: 'ubah', objek: 'habit', id: '#habit:pasca-walk', aktif: 'tidak' },
+      ],
+    })
+    expect(ok.isError).toBeUndefined()
+    expect(ok.content[0].text).toMatch(/Ubah kartu/)
+    expect(ok.content[0].text).toMatch(/Hapus sesi tentir/)
+    expect(ok.content[0].text).toMatch(/dinonaktifkan/)
+
+    for (const item of [
+      { jenis: 'hapus', objek: 'kartu', id: 'crd_img' },
+      { jenis: 'hapus', objek: 'transaksi', id: 'trx_t' },
+      { jenis: 'hapus', objek: 'habit', id: '#habit:pasca-walk' },
+      { jenis: 'ubah', objek: 'kartu', id: 'crd_tebakan', depan: 'x' },
+    ]) {
+      const bad = await call(c, 'propose', { summary: 'x', items: [item] })
+      expect(bad.isError, JSON.stringify(item)).toBe(true)
+    }
+  })
 })
 
 describe('propose', () => {

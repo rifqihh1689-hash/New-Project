@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { parseImport, type EditRefs, type ImportRow } from '../domain/importer'
+import { editExtraRefs, parseImport, type EditRefs, type ImportRow } from '../domain/importer'
 import { createId } from '../lib/id'
 import type { ISODate, Proposal, Role } from '../types'
 import { db } from './db'
@@ -7,7 +7,7 @@ import { isEditItem, restoreEdits, snapshotEdits } from './edits'
 import { snapshotDates, restoreSnapshots } from './harian'
 import { applyImport, summaryText } from './importer'
 import { loadMoneyRefs, type MoneyRefs } from './money'
-import { loadRoles } from './structure'
+import { loadHabits, loadRoles } from './structure'
 
 export async function loadProposals(): Promise<Proposal[]> {
   return (await db.proposals.toArray()).sort((a, b) => b.createdAt - a.createdAt)
@@ -15,13 +15,24 @@ export async function loadProposals(): Promise<Proposal[]> {
 
 /** Data terkini yang boleh diubah/dihapus lewat usulan (agenda, tugas, sesi latihan, jaga). */
 export async function loadEditRefs(): Promise<EditRefs> {
-  const [events, tasks, planned, jagaDays] = await Promise.all([
+  const [events, tasks, planned, jagaDays, cards, notes, transactions, sessions, habits] = await Promise.all([
     db.events.toArray(),
     db.tasks.toArray(),
     db.plannedWorkouts.toArray(),
     db.days.where('type').equals('jaga').toArray(),
+    db.flashcards.toArray(),
+    db.notes.toArray(),
+    db.transactions.toArray(),
+    db.tentirSessions.toArray(),
+    loadHabits(),
   ])
-  return { events, tasks, planned, jaga: jagaDays.map((d) => ({ date: d.date, shift: d.jagaShift ?? null })) }
+  return {
+    events,
+    tasks,
+    planned,
+    jaga: jagaDays.map((d) => ({ date: d.date, shift: d.jagaShift ?? null })),
+    ...editExtraRefs({ cards, notes, transactions, sessions, habits }),
+  }
 }
 
 export const useEditRefs = () => useLiveQuery(loadEditRefs, [])
@@ -166,11 +177,21 @@ export async function deleteProposals(ids: Iterable<string>): Promise<Proposal[]
   return rows
 }
 
-/** Setujui banyak usulan sekaligus (semua item per usulan; baris galat/identitas pasien tetap dilewati). */
-export async function approveMany(ids: Iterable<string>, today: ISODate): Promise<{ done: number; failed: number }> {
+/**
+ * Setujui banyak usulan sekaligus (semua item per usulan; baris galat/identitas pasien tetap dilewati).
+ * Usulan yang memuat item hapus tidak ikut: dihitung di `review` supaya ditinjau satu per satu.
+ */
+export async function approveMany(ids: Iterable<string>, today: ISODate): Promise<{ done: number; failed: number; review: number }> {
+  const list = [...ids]
+  const rows = await db.proposals.bulkGet(list)
+  const needsReview = new Set<string>()
+  const [roles, money, records] = await Promise.all([loadRoles(), loadMoneyRefs(), loadEditRefs()])
+  for (const p of rows)
+    if (p && previewProposal(p, roles, today, money, records).some((r) => r.item?.kind === 'hapus')) needsReview.add(p.id)
   let done = 0
   let failed = 0
-  for (const id of ids) {
+  for (const id of list) {
+    if (needsReview.has(id)) continue
     try {
       await approveProposal(id, today)
       done++
@@ -178,7 +199,7 @@ export async function approveMany(ids: Iterable<string>, today: ISODate): Promis
       failed++
     }
   }
-  return { done, failed }
+  return { done, failed, review: needsReview.size }
 }
 
 /** Tolak banyak usulan; mengembalikan id yang benar-benar ditolak (Urungkan = `reopenProposal` tiap id). */
