@@ -167,3 +167,30 @@ export function monthRecap(
   const quota = { min: round1(cap.min * weeks), max: round1(cap.max * weeks) }
   return { ...summary, quota, state: capacityState(summary.hours, quota) }
 }
+
+export interface UnpaidStudent {
+  student: string
+  count: number
+  hours: number
+  fee: number
+  /** Tanggal sesi tertua yang belum dibayar. */
+  since: ISODate
+}
+
+/** Rekap sesi yang sudah lewat tapi belum dibayar, per murid (sesi paket tidak ikut: sudah dibayar di muka). */
+export function unpaidByStudent(
+  sessions: Pick<TentirSession, 'student' | 'date' | 'hours' | 'fee' | 'paid' | 'packageId'>[],
+  today: ISODate,
+): UnpaidStudent[] {
+  const by = new Map<string, UnpaidStudent>()
+  for (const s of sessions) {
+    if (s.paid || s.packageId || s.date > today) continue
+    const cur = by.get(s.student) ?? { student: s.student, count: 0, hours: 0, fee: 0, since: s.date }
+    cur.count++
+    cur.hours += s.hours
+    cur.fee += s.fee
+    if (s.date < cur.since) cur.since = s.date
+    by.set(s.student, cur)
+  }
+  return [...by.values()].map((u) => ({ ...u, hours: round1(u.hours) })).sort((a, b) => b.fee - a.fee || a.student.localeCompare(b.student))
+}

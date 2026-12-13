@@ -68,6 +68,18 @@ export async function setPaid(session: TentirSession, paid: boolean): Promise<vo
   await saveSession({ ...session, paid })
 }
 
+/** Tandai banyak sesi lunas/belum (transaksi pemasukan ikut dibuat/dihapus); mengembalikan sesi lama untuk Urungkan. */
+export async function setPaidMany(sessions: TentirSession[], paid: boolean): Promise<TentirSession[]> {
+  const prev: TentirSession[] = []
+  for (const s of sessions) {
+    const fresh = (await db.tentirSessions.get(s.id)) ?? s
+    if (fresh.paid === paid) continue
+    prev.push(fresh)
+    await saveSession({ ...fresh, paid })
+  }
+  return prev
+}
+
 export interface Removed {
   session: TentirSession
   tx: Transaction | undefined

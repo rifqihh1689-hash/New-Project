@@ -1,12 +1,13 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ClipboardCopy, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
-import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
+import { BulkAction, BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
 import { SelectBox } from '../../components/SelectBox'
 import { useToast } from '../../components/toast-context'
-import { deleteSessions, restoreSessions, saveTentirSettings, setPaid } from '../../db/tentir'
-import { isLate, monthRecap, sessionRange, type CapacityState } from '../../domain/tentir'
+import { deleteSessions, restoreSessions, saveTentirSettings, setPaid, setPaidMany } from '../../db/tentir'
+import { isLate, monthRecap, sessionRange, unpaidByStudent, type CapacityState, type UnpaidStudent } from '../../domain/tentir'
+import { fillTemplate, MESSAGE_TEMPLATES } from '../../domain/tentirPlus'
 import { addDays, addMonths, DAY_SHORT, formatDateShort, formatMonth, monthOf, MONTH_NAMES, weekday, weekStart } from '../../domain/time'
 import { formatNumber, formatRupiah } from '../../lib/format'
 import { useSelection } from '../../lib/selection'
@@ -238,6 +239,18 @@ function Sessions({ data, onEdit, onAdd }: { data: TentirPageData; onEdit: (s: T
       action: { label: 'Urungkan', onClick: () => void restoreSessions(rows) },
     })
   }
+  const settleSelected = async () => {
+    const prev = await setPaidMany(
+      data.sessions.filter((s) => sel.has(s.id)),
+      true,
+    )
+    sel.exit()
+    toast({
+      message: `${prev.length} sesi ditandai lunas · masuk pemasukan.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void setPaidMany(prev, false) },
+    })
+  }
   const byDate = data.dates.map((d) => ({ d, list: data.sessions.filter((s) => s.date === d) })).filter((g) => g.list.length)
   return (
     <section className="card">
@@ -268,26 +281,107 @@ function Sessions({ data, onEdit, onAdd }: { data: TentirPageData; onEdit: (s: T
         </div>
       ))}
       <SelectBar sel={sel} total={data.sessions.length}>
+        <BulkAction count={sel.count} onClick={() => void settleSelected()}>
+          Tandai lunas
+        </BulkAction>
         <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
       </SelectBar>
     </section>
   )
 }
 
-function Unpaid({ data, onEdit }: { data: TentirPageData; onEdit: (s: TentirSession) => void }) {
-  if (!data.unpaid.length) return null
-  const total = data.unpaid.reduce((a, s) => a + s.fee, 0)
+function Unpaid({ data, today, onEdit }: { data: TentirPageData; today: string; onEdit: (s: TentirSession) => void }) {
+  const rows = unpaidByStudent(data.unpaid, today)
+  if (!rows.length) return null
+  const total = rows.reduce((a, r) => a + r.fee, 0)
+  const hours = Math.round(rows.reduce((a, r) => a + r.hours, 0) * 10) / 10
   return (
     <section className="card">
-      <h2 className="card-title">
-        Belum dibayar <span className="ml-auto text-[13px] font-medium text-uang tabular-nums">{formatRupiah(total)}</span>
+      <h2 className="card-title flex-wrap">
+        Belum dibayar
+        <span className="ml-auto text-[13px] font-medium text-uang tabular-nums">
+          {hrs(hours)} · {formatRupiah(total)}
+        </span>
       </h2>
       <ul>
-        {data.unpaid.map((s) => (
-          <SessionRow key={s.id} s={s} limit={data.limit} onEdit={() => onEdit(s)} />
+        {rows.map((r) => (
+          <UnpaidStudentRow
+            key={r.student}
+            row={r}
+            sessions={data.unpaid.filter((s) => s.student === r.student)}
+            data={data}
+            onEdit={onEdit}
+          />
         ))}
       </ul>
     </section>
+  )
+}
+
+function UnpaidStudentRow({
+  row,
+  sessions,
+  data,
+  onEdit,
+}: {
+  row: UnpaidStudent
+  sessions: TentirSession[]
+  data: TentirPageData
+  onEdit: (s: TentirSession) => void
+}) {
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const settle = async () => {
+    const prev = await setPaidMany(sessions, true)
+    toast({
+      message: `${row.student}: ${prev.length} sesi dilunasi · masuk pemasukan.`,
+      duration: 8000,
+      action: { label: 'Urungkan', onClick: () => void setPaidMany(prev, false) },
+    })
+  }
+  const copyBill = async () => {
+    const text = fillTemplate(MESSAGE_TEMPLATES.find((t) => t.key === 'tagihan')!.text, {
+      inisial: row.student,
+      jumlah: String(row.count),
+      totaljam: formatNumber(row.hours, 1),
+      total: formatRupiah(row.fee),
+    })
+    try {
+      await navigator.clipboard.writeText(text)
+      toast({ message: 'Tagihan disalin.' })
+    } catch {
+      toast({ message: 'Tidak bisa menyalin otomatis.', tone: 'error' })
+    }
+  }
+  return (
+    <li className="border-t border-line py-2 first:border-t-0">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2.5 text-left">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-[11px] font-semibold">{row.student}</span>
+        <span className="flex-1 text-[13.5px]">
+          {hrs(row.hours)} belum dibayar
+          <span className="block text-xs text-muted tabular-nums">
+            {row.count} sesi · sejak {formatDateShort(row.since)}
+          </span>
+        </span>
+        <span className="text-[13.5px] text-uang tabular-nums">{formatRupiah(row.fee)}</span>
+        <ChevronDown size={15} aria-hidden="true" className={`text-faint transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="mt-1 ml-[42px]">
+          <ul>
+            {sessions.map((s) => (
+              <SessionRow key={s.id} s={s} limit={data.limit} onEdit={() => onEdit(s)} />
+            ))}
+          </ul>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            <BulkDelete count={sessions.length} label="Lunas semua" verb="lunaskan" threshold={1} onConfirm={() => void settle()} />
+            <button type="button" className="btn-ghost border border-line px-2.5 py-1.5 text-[13px]" onClick={() => void copyBill()}>
+              <ClipboardCopy size={14} aria-hidden="true" /> Salin tagihan
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -412,7 +506,7 @@ export function TentirPage() {
               <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
                 <Days data={data} today={today} onAdd={newOn} />
                 <Sessions data={data} onEdit={setEditing} onAdd={() => newOn(thisWeek ? today : monday)} />
-                <Unpaid data={data} onEdit={setEditing} />
+                <Unpaid data={data} today={today} onEdit={setEditing} />
                 <Settings data={data} />
               </div>
             </>

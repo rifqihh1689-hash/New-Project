@@ -4,7 +4,7 @@ import { db } from './db'
 import { saveCard, deleteCards, restoreCards, setCardsSystem } from './cards'
 import { saveNote, deleteNotes, restoreNotes, setNotesRole } from './notes'
 import { addTask, deleteTasks, restoreTasks, setTasksDone, moveTasksTo } from './daily'
-import { saveSession, deleteSessions, restoreSessions } from './tentir'
+import { saveSession, deleteSessions, restoreSessions, setPaidMany } from './tentir'
 import { deleteTransactions, restoreTransactions } from './money'
 import { addProposal, approveMany, rejectMany, deleteProposals, loadProposals } from './proposals'
 
@@ -110,5 +110,22 @@ describe('aksi massal', () => {
     const removed = await deleteProposals([p1.id, p2.id, p3.id])
     expect(removed.map((p) => p.id).sort()).toEqual([p1.id, p2.id].sort())
     expect((await loadProposals()).map((p) => p.id)).toEqual([p3.id])
+  })
+
+  it('lunas massal membuat transaksi per sesi; Urungkan menghapusnya lagi', async () => {
+    const base = { student: 'AB', topic: 'T', date: TODAY, start: null, hours: 1, fee: 85000, paid: false }
+    const a = await saveSession(base)
+    const b = await saveSession({ ...base, date: '2026-12-08' })
+    const sessions = await db.tentirSessions.toArray()
+    expect(sessions.map((x) => x.id).sort()).toEqual([a.id, b.id].sort())
+    const prev = await setPaidMany(sessions, true)
+    expect(prev).toHaveLength(2)
+    expect(await db.transactions.count()).toBe(2)
+    expect((await db.tentirSessions.toArray()).every((x) => x.paid)).toBe(true)
+    // sesi yang sudah lunas dilewati
+    expect(await setPaidMany(await db.tentirSessions.toArray(), true)).toHaveLength(0)
+    await setPaidMany(prev, false)
+    expect(await db.transactions.count()).toBe(0)
+    expect((await db.tentirSessions.toArray()).some((x) => x.paid)).toBe(false)
   })
 })
