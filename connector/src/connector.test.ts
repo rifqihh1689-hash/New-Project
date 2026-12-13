@@ -341,6 +341,33 @@ describe('propose', () => {
     expect(String(c.posted[0].rows[0].id)).toMatch(/^prp_/)
   })
 
+  it('ubah & hapus: hanya untuk id yang ada; label baris disimpan; tetap menunggu persetujuan', async () => {
+    const c = sample()
+    const ok = await call(c, 'propose', {
+      summary: 'Rapikan tugas',
+      items: [
+        { jenis: 'ubah', tabel: 'tugas', id: 'tsk_b', tanggal: '2026-11-07', penting: true },
+        { jenis: 'hapus', tabel: 'tugas', id: 'tsk_a' },
+      ],
+    })
+    expect(ok.isError).toBeUndefined()
+    expect(ok.content[0].text).toMatch(/Ubah tugas: .*tanggal/)
+    expect(ok.content[0].text).toMatch(/Hapus tugas: Tugas tsk_a/)
+    const row = c.posted[0].rows[0] as { status: string; items: Record<string, unknown>[] }
+    expect(row.status).toBe('menunggu')
+    expect(row.items[1]).toMatchObject({ jenis: 'hapus', id: 'tsk_a', label: expect.stringContaining('Tugas tsk_a') })
+    // id yang tidak ada, tanpa perubahan, dan hapus habit ditolak.
+    const missing = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', tabel: 'tugas', id: 'tidak_ada' }] })
+    expect(missing.isError).toBe(true)
+    expect(missing.content[0].text).toMatch(/tidak ditemukan/)
+    const nothing = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'ubah', tabel: 'tugas', id: 'tsk_b' }] })
+    expect(nothing.content[0].text).toMatch(/Tidak ada yang diubah/)
+    const habit = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', tabel: 'habit', id: 'hab_1' }] })
+    expect(habit.content[0].text).toMatch(/tidak bisa dihapus/)
+    // transaksi dari tentir tidak boleh disentuh
+    expect(c.posted).toHaveLength(1)
+  })
+
   it('kartu ulasan UKMPPD: tersimpan sebagai usulan; kartu tanpa belakang ditolak', async () => {
     const c = sample()
     const ok = await call(c, 'propose', {

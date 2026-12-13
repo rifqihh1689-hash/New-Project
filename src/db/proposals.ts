@@ -128,10 +128,17 @@ export async function deleteProposals(ids: Iterable<string>): Promise<Proposal[]
 }
 
 /** Setujui banyak usulan sekaligus (semua item per usulan; baris galat/identitas pasien tetap dilewati). */
-export async function approveMany(ids: Iterable<string>, today: ISODate): Promise<{ done: number; failed: number }> {
+export async function approveMany(ids: Iterable<string>, today: ISODate): Promise<{ done: number; failed: number; review: number }> {
   let done = 0
   let failed = 0
+  let review = 0
   for (const id of ids) {
+    // Usulan yang berisi HAPUS tidak pernah disetujui massal: harus ditinjau satu per satu.
+    const p = await db.proposals.get(id)
+    if (p?.items.some((it) => /^(hapus|delete|buang)$/i.test(String(it.jenis ?? it.tipe ?? it.kind ?? '').trim()))) {
+      review++
+      continue
+    }
     try {
       await approveProposal(id, today)
       done++
@@ -139,7 +146,7 @@ export async function approveMany(ids: Iterable<string>, today: ISODate): Promis
       failed++
     }
   }
-  return { done, failed }
+  return { done, failed, review }
 }
 
 /** Tolak banyak usulan; mengembalikan id yang benar-benar ditolak (Urungkan = `reopenProposal` tiap id). */

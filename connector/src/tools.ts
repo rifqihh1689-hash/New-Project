@@ -16,6 +16,7 @@ import {
 import { computeResults, dailyRows } from '../../src/domain/dayRows'
 import { inDay, muscleOf, nextDay, SPLITS } from '../../src/domain/exerciseCatalog'
 import { IMPORT_ITEM_GUIDE } from '../../src/domain/importGuide'
+import { AMEND_TABLES, amendBlocked, amendRowId } from '../../src/domain/amend'
 import { describeItem, itemLabel, parseImport } from '../../src/domain/importer'
 import { categoriesFor, categoryLookup, mergeCategories, summarize as summarizeMoney } from '../../src/domain/money'
 import { currentPhase } from '../../src/domain/phase'
@@ -577,7 +578,7 @@ const getSchedule: ToolDef = {
 const propose: ToolDef = {
   name: 'propose',
   title: 'Kirim usulan',
-  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), dan kartu ulasan UKMPPD. TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui. Tidak bisa menghapus apa pun. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
+  description: `Kirim usulan ke Qawwam: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), dan kartu ulasan UKMPPD. TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui. Juga bisa UBAH dan HAPUS data yang sudah ada (jenis "ubah"/"hapus", pakai id dari list_records): tetap hanya usulan, pengguna yang menyetujui; item hapus tidak tercentang otomatis. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
 
 Format item:
 ${IMPORT_ITEM_GUIDE}
@@ -622,6 +623,29 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
       .filter((r) => r.error || r.phi)
       .map((r) => `item ${r.line}: ${r.phi ? `mirip identitas pasien (${r.phi})` : r.error}`)
     if (problems.length) throw new ToolError(`Usulan tidak disimpan. Perbaiki lalu kirim ulang:\n${problems.join('\n')}`)
+    // Ubah/hapus harus mengacu pada baris yang benar-benar ada; label baris disimpan supaya pratinjau di app jelas.
+    const labeled = items.map((it) => ({ ...it })) as Record<string, unknown>[]
+    const amendProblems: string[] = []
+    const cache = new Map<string, Record<string, unknown>[]>()
+    for (const r of rows) {
+      const it = r.item
+      if (!it || (it.kind !== 'ubah' && it.kind !== 'hapus')) continue
+      const spec = AMEND_TABLES[it.table]
+      if (!cache.has(spec.dexie)) cache.set(spec.dexie, await store.all<Record<string, unknown>>(spec.dexie))
+      const rowId = amendRowId(it.table, it.id)
+      const found = cache.get(spec.dexie)!.find((x) => x.id === rowId)
+      if (!found) {
+        amendProblems.push(`item ${r.line}: ${spec.label} dengan id "${it.id}" tidak ditemukan (ambil id dari list_records).`)
+        continue
+      }
+      const blocked = amendBlocked(it.table, found)
+      if (blocked) {
+        amendProblems.push(`item ${r.line}: ${blocked}.`)
+        continue
+      }
+      labeled[r.line - 1].label = spec.titleOf(found)
+    }
+    if (amendProblems.length) throw new ToolError(`Usulan tidak disimpan. Perbaiki lalu kirim ulang:\n${amendProblems.join('\n')}`)
     const harian = rows.filter((r) => r.item?.kind === 'harian').length
     if (harian && harian !== rows.length)
       throw new ToolError(
@@ -633,7 +657,7 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
     const proposal: Proposal = {
       id: createId('prp'),
       summary,
-      items: items as Record<string, unknown>[],
+      items: labeled,
       status: 'menunggu',
       source: 'claude',
       decidedAt: null,
@@ -654,11 +678,12 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
 
 export const TOOLS: ToolDef[] = [getOverview, getSummary, listRecords, getTrainingPlan, getSchedule, propose]
 
-export const INSTRUCTIONS = `Qawwam adalah app pengatur hidup pribadi seorang koas FK (koas → UKMPPD → PPDS Ortopedi). Data milik pengguna; kamu hanya membaca, dan semua perubahan lewat alat "propose" yang masuk ke halaman Usulan untuk disetujui.
+export const INSTRUCTIONS = `Qawwam adalah app pengatur hidup pribadi seorang koas FK (koas → UKMPPD → PPDS Ortopedi). Data milik pengguna; kamu hanya membaca, dan semua perubahan (tambah, ubah, hapus) lewat alat "propose" yang masuk ke halaman Usulan untuk disetujui.
 - Hari Qawwam memakai WIB dan berganti pukul 03.00. Tipe hari: stase, jaga, pasca (pasca-jaga: hanya pemulihan), libur.
 - XP ala MBAPPE OS: Σ XP selesai (maks. 100) × pengali tidur 24 jam; lolos bila ≥ 60% isi hari selesai; jaga/pasca tidak memutus streak. Mutaba'ah tanpa skor.
 - Prinsip: hadiah untuk pemulihan, bukan volume; maksimal 3 Main Quest aktif; kuota sampingan (tentir dll.) 9–15 jam/minggu.
 - Catatan uang dari percakapan ("tadi beli buku 150rb", "dapat kiriman 1,5jt", "bayar utang kakak 500rb", "nabung 1jt ke dana jembatan") dikirim lewat propose sebagai pemasukan/pengeluaran/cicilan/setoran, juga utang baru. Nama utang & tabungan ada di get_overview → uang.
+- Mengubah/menghapus data yang sudah ada: ambil id dari list_records (atau get_schedule), lalu kirim lewat propose item jenis "ubah" atau "hapus". Tetap usulan: pengguna menyetujui di Usulan (hapus tidak tercentang otomatis) dan hasilnya bisa diurungkan. Pastikan baris yang dimaksud benar; jangan menebak id; sebut jelas di summary apa yang diubah/dihapus dan mengapa.
 - Kartu ulasan UKMPPD (pengulangan berjarak) dibuat lewat propose jenis "kartu" (depan = pertanyaan/konsep, belakang = jawaban + alasan). Satu konsep per kartu, ringkas, mudah dijawab dari ingatan; bisa dari catatan pengguna atau soal yang sering salah.
 - Catatan harian dari percakapan ("semalam tidur 23.30–05.00, qailulah 1 jam, tilawah, lari", "hari ini berat") dikirim lewat propose berisi item jenis "harian" saja: langsung tercatat tanpa persetujuan dan bisa diurungkan pengguna. Pakai nama habit & mutaba'ah persis seperti di get_overview. Jangan menebak tidur atau suasana hati yang tidak disebut pengguna. Dari satu sumber belajar, cakup SEMUA konsep (bukan hanya tabel ringkasan), pecah jadi beberapa usulan (maks. 100 item) per subtopik, dan beri "perlu_gambar" untuk diagnosis visual; kamu tidak bisa mengirim gambar, pengguna melampirkannya di app.
 - Jadwal: get_schedule memberi satu linimasa per hari (ritme + tentir + agenda + latihan + jam tidur) beserta bentrok. Program latihan dimasukkan ke jam lewat propose "sesi_latihan"; hormati pemulihan (tidak ada latihan di hari jaga/pasca-jaga, jangan memotong tidur).

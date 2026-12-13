@@ -8,6 +8,7 @@ import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
 import { SelectBox } from '../../components/SelectBox'
 import { PageTop } from '../../components/PageTop'
 import { useToast } from '../../components/toast-context'
+import { takeAmendUndo } from '../../db/amend'
 import { useMoneyRefs, type MoneyRefs } from '../../db/money'
 import {
   approveMany,
@@ -51,7 +52,8 @@ function Pending({
   const role = roleLookup(roles)
   const cat = categoryLookup(money.categories)
   const rows = previewProposal(p, roles, today, money)
-  const [skipped, setSkipped] = useState<Set<number>>(new Set())
+  // Item hapus tidak tercentang otomatis: harus dipilih dengan sengaja.
+  const [skipped, setSkipped] = useState<Set<number>>(() => new Set(rows.flatMap((r, i) => (r.item?.kind === 'hapus' ? [i] : []))))
   const usable = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.item && !r.phi)
   const chosen = usable.filter(({ i }) => !skipped.has(i))
   if (select)
@@ -74,7 +76,12 @@ function Pending({
   const approve = async () => {
     try {
       const result = await approveProposal(p.id, today, new Set(chosen.map(({ i }) => i)))
-      toast({ message: result, duration: 6000 })
+      const undo = takeAmendUndo()
+      toast({
+        message: result,
+        duration: undo ? 8000 : 6000,
+        ...(undo ? { action: { label: 'Urungkan', onClick: () => void undo() } } : {}),
+      })
     } catch (e) {
       toast({ message: (e as Error).message, tone: 'error' })
     }
@@ -107,8 +114,8 @@ function Pending({
                     })
                   }
                 />
-                <span className="flex-1">
-                  <span className="text-muted">{itemLabel(r.item)} · </span>
+                <span className={`flex-1 ${r.item.kind === 'hapus' ? 'text-danger' : ''}`}>
+                  <span className={r.item.kind === 'hapus' ? '' : 'text-muted'}>{itemLabel(r.item)} · </span>
                   {r.item.kind === 'ritme' && <span className="text-muted">{DAY_TYPE_LABELS[r.item.dayType]} · </span>}
                   {describeItem(
                     r.item,
@@ -248,12 +255,12 @@ export function UsulanPage() {
   const toast = useToast()
   const sel = useSelection(pending)
   const approveSelected = async () => {
-    const { done, failed } = await approveMany(sel.ids, today)
+    const { done, failed, review } = await approveMany(sel.ids, today)
     sel.exit()
     toast({
-      message: `${done} usulan disetujui${failed ? `, ${failed} gagal` : ''}.`,
+      message: `${done} usulan disetujui${failed ? `, ${failed} gagal` : ''}${review ? `, ${review} berisi hapus (tinjau satu per satu)` : ''}.`,
       duration: 6000,
-      tone: failed ? 'warning' : 'success',
+      tone: failed || review ? 'warning' : 'success',
     })
   }
   const rejectSelected = async () => {
@@ -270,8 +277,9 @@ export function UsulanPage() {
       <PageTop title="Usulan" />
       <h1 className="mt-4 text-[26px] font-semibold tracking-tight md:hidden">Usulan</h1>
       <p className="mt-2 max-w-[640px] text-[13px] text-muted md:mt-3">
-        Semua yang ditulis Claude lewat connector masuk ke sini dulu. Pilih item yang mau dipakai, lalu setujui. Tidak ada usulan yang
-        menghapus data, dan item yang mirip identitas pasien tidak pernah ditulis.
+        Semua yang ditulis Claude lewat connector masuk ke sini dulu. Pilih item yang mau dipakai, lalu setujui. Usulan hapus ditandai merah
+        dan tidak tercentang sampai kamu memilihnya; hasil ubah/hapus bisa diurungkan. Item yang mirip identitas pasien tidak pernah
+        ditulis.
       </p>
       {list && roles && money && (
         <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">

@@ -1,3 +1,4 @@
+import { applyAmend, rememberAmendUndo } from './amend'
 import { applyHarian } from './harian'
 import type { ImportItem } from '../domain/importer'
 import { slotOrder } from '../domain/ritme'
@@ -35,6 +36,10 @@ export interface ImportSummary {
   harian: number
   /** Nama habit/mutaba'ah di catatan harian yang tidak dikenali. */
   harianUnknown: string[]
+  ubah: number
+  hapus: number
+  /** Item ubah/hapus yang dilewati beserta alasannya. */
+  amendSkipped: string[]
   /** Transaksi/cicilan/setoran yang sudah tercatat, atau utang/tabungan yang tidak ditemukan. */
   uangSkipped: number
 }
@@ -66,6 +71,9 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     sesi: 0,
     harian: 0,
     harianUnknown: [],
+    ubah: 0,
+    hapus: 0,
+    amendSkipped: [],
     uangSkipped: 0,
   }
   const now = Date.now()
@@ -249,6 +257,16 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     sum.harianUnknown.push(...(await applyHarian(it)))
     sum.harian++
   }
+  // Ubah / hapus baris yang sudah ada.
+  const amend = items.filter((it): it is Extract<ImportItem, { kind: 'ubah' | 'hapus' }> => it.kind === 'ubah' || it.kind === 'hapus')
+  rememberAmendUndo(null)
+  if (amend.length) {
+    const r = await applyAmend(amend)
+    sum.ubah = r.ubah
+    sum.hapus = r.hapus
+    sum.amendSkipped = r.skipped
+    if (r.ubah + r.hapus) rememberAmendUndo(r.undo)
+  }
   return sum
 }
 
@@ -272,6 +290,9 @@ export function summaryText(s: ImportSummary): string {
     s.sesi && `${s.sesi} sesi latihan dijadwalkan`,
     s.harian && `${s.harian} catatan harian`,
     s.harianUnknown.length && `tidak dikenali: ${s.harianUnknown.join(', ')}`,
+    s.ubah && `${s.ubah} item diubah`,
+    s.hapus && `${s.hapus} item dihapus`,
+    s.amendSkipped.length && `dilewati: ${s.amendSkipped.join('; ')}`,
     s.kartu && `${s.kartu} kartu ulasan`,
     s.kartuSkipped && `${s.kartuSkipped} kartu sudah ada`,
     s.uangSkipped && `${s.uangSkipped} catatan uang dilewati (sudah ada / utang-tabungan tidak ditemukan)`,

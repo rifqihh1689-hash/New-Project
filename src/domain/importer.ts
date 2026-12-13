@@ -8,6 +8,7 @@ import { detectPatientIdentity } from './phi'
 import { guessRole, matchRole, type RoleRef } from './quickCapture'
 import { normalizeClock } from './ritme'
 import { plannedTitle } from './schedule'
+import { AMEND_TABLES, parseAmendTable, type AmendTable } from './amend'
 import { addDays, formatDateLong, formatDateShort, isValidISODate, MONTH_NAMES, parseClock } from './time'
 
 export type ImportKind =
@@ -25,6 +26,8 @@ export type ImportKind =
   | 'kartu'
   | 'sesi'
   | 'harian'
+  | 'ubah'
+  | 'hapus'
 
 export const IMPORT_KINDS: ImportKind[] = [
   'ritme',
@@ -41,6 +44,8 @@ export const IMPORT_KINDS: ImportKind[] = [
   'kartu',
   'sesi',
   'harian',
+  'ubah',
+  'hapus',
 ]
 
 export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
@@ -58,6 +63,8 @@ export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   kartu: 'Kartu ulasan',
   sesi: 'Sesi latihan terjadwal',
   harian: 'Catatan harian',
+  ubah: 'Ubah',
+  hapus: 'Hapus',
 }
 
 export type ImportItem =
@@ -107,6 +114,10 @@ export type ImportItem =
       mood?: 1 | 2 | 3
       note?: string
     }
+  /** Ubah baris yang sudah ada (tabel + id dari list_records); `changes` memakai nama kolom model. */
+  | { kind: 'ubah'; table: AmendTable; id: string; changes: Record<string, unknown>; label?: string }
+  /** Hapus baris yang sudah ada. Tidak dicentang otomatis di Usulan. */
+  | { kind: 'hapus'; table: AmendTable; id: string; label?: string }
   /** Sesi latihan yang diberi hari & jam (masuk jadwal terpadu). */
   | {
       kind: 'sesi'
@@ -231,6 +242,18 @@ const COLUMN_ALIASES: Record<string, string> = {
   tempat: 'tempat',
   bekal: 'bekal',
   masak_lama: 'masak_lama',
+  tabel: 'tabel',
+  table: 'tabel',
+  id: 'id',
+  label: 'label',
+  tuntas: 'tuntas',
+  aktif: 'aktif',
+  lunas: 'lunas',
+  murid: 'murid',
+  topik: 'topik',
+  lama_jam: 'lama_jam',
+  teks: 'teks',
+  sematkan: 'sematkan',
 }
 
 const normKey = (k: string) =>
@@ -296,6 +319,14 @@ const KIND_ALIASES: Record<string, ImportKind> = {
   flashcards: 'kartu',
   sesi: 'sesi',
   harian: 'harian',
+  ubah: 'ubah',
+  edit: 'ubah',
+  koreksi: 'ubah',
+  ganti: 'ubah',
+  update: 'ubah',
+  hapus: 'hapus',
+  delete: 'hapus',
+  buang: 'hapus',
   catatan_harian: 'harian',
   log_harian: 'harian',
   checkin: 'harian',
@@ -751,6 +782,27 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       const imageHint = (r.perlu_gambar ?? '').trim().slice(0, 120)
       return { items: [{ kind, front, back, ...(system ? { system } : {}), ...(imageHint ? { imageHint } : {}) }] }
     }
+    case 'ubah':
+    case 'hapus': {
+      const table = parseAmendTable(r.tabel ?? '')
+      if (!table)
+        return { error: `Tabel "${r.tabel ?? ''}" tidak dikenali untuk ${kind} (pakai: ${Object.keys(AMEND_TABLES).join(', ')}).` }
+      const spec = AMEND_TABLES[table]
+      const id = (table === 'jaga' ? (r.id ?? r.tanggal ?? '') : (r.id ?? '')).trim()
+      if (!id || id.length > 120)
+        return {
+          error: table === 'jaga' ? 'Jaga butuh "id" berupa tanggal YYYY-MM-DD.' : `${kind} butuh "id" baris (ambil dari list_records).`,
+        }
+      if (table === 'jaga' && !isValidISODate(id)) return { error: `Tanggal jaga "${id}" tidak valid.` }
+      const label = (r.label ?? '').trim().slice(0, 160)
+      if (kind === 'hapus') {
+        if (!spec.deletable) return { error: `${spec.label} tidak bisa dihapus (nonaktifkan lewat ubah: aktif = tidak).` }
+        return { items: [{ kind, table, id, ...(label ? { label } : {}) }] }
+      }
+      const changes = parseChanges(table, r, ctx)
+      if ('error' in changes) return { error: changes.error }
+      return { items: [{ kind, table, id, changes: changes.changes, ...(label ? { label } : {}) }] }
+    }
     case 'cicilan':
     case 'setoran': {
       const what = kind === 'cicilan' ? 'utang' : 'tabungan'
@@ -769,6 +821,212 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       return { items: [{ kind, name: match ?? title, amount: withdraw ? -amt.amount : amt.amount, date }] }
     }
   }
+}
+
+// ---------- Ubah / hapus baris yang sudah ada ----------
+
+const has = (r: Rec, k: string) => k in r
+
+/** Kolom usulan ubah → nama kolom model; hanya kolom yang disebut yang berubah. */
+function parseChanges(table: AmendTable, r: Rec, ctx: ImportContext): { changes: Record<string, unknown> } | { error: string } {
+  const changes: Record<string, unknown> = {}
+  const fail = (m: string) => ({ error: m })
+  const text = (k: string, field: string, max: number): string | null => {
+    if (!has(r, k)) return null
+    const v = (r[k] ?? '').trim()
+    if (!v) return `Kolom "${k}" tidak boleh kosong.`
+    if (v.length > max) return `Kolom "${k}" terlalu panjang (maks. ${max} huruf).`
+    changes[field] = v
+    return null
+  }
+  const date = (k: string, field: string): string | null => {
+    if (!has(r, k)) return null
+    const d = parseDate(r[k] ?? '', ctx.today)
+    if (!d) return `Tanggal "${r[k]}" tidak dikenali.`
+    changes[field] = d
+    return null
+  }
+  const clock = (k: string, field: string, nullable: boolean): string | null => {
+    if (!has(r, k)) return null
+    const raw = (r[k] ?? '').trim()
+    if (!raw) {
+      if (!nullable) return `Jam "${k}" tidak boleh kosong.`
+      changes[field] = null
+      return null
+    }
+    const c = normalizeClock(raw)
+    if (!c) return `Jam "${raw}" tidak dikenali (contoh 08.00).`
+    changes[field] = c
+    return null
+  }
+  const bool = (k: string, field: string) => {
+    if (has(r, k)) changes[field] = yes(r[k] ?? '')
+  }
+  const role = (nullable: boolean): string | null => {
+    if (!has(r, 'peran')) return null
+    const raw = (r.peran ?? '').trim()
+    if (!raw || /^(-|tanpa|none)$/i.test(raw)) {
+      if (!nullable) return 'Peran tidak boleh kosong.'
+      changes.roleId = null
+      return null
+    }
+    const id = matchRole(raw, ctx.roles)
+    if (!id) return `Peran "${raw}" tidak dikenali.`
+    changes.roleId = id
+    return null
+  }
+  const size = (): string | null => {
+    if (!has(r, 'ukuran')) return null
+    const sz = (['kecil', 'sedang', 'besar'] as const).find((x) => x === (r.ukuran ?? '').trim().toLowerCase())
+    if (!sz) return `Ukuran "${r.ukuran}" tidak dikenali (kecil, sedang, besar).`
+    changes.size = sz
+    return null
+  }
+  const minutes = (nullable: boolean, lo: number, hi: number): string | null => {
+    if (!has(r, 'menit')) return null
+    const raw = (r.menit ?? '').trim()
+    if (!raw && nullable) {
+      changes.minutes = null
+      return null
+    }
+    const n = Math.round(Number(raw.replace(',', '.').replace(/[^\d.]/g, '')))
+    if (!(n >= lo && n <= hi)) return `Menit "${raw}" tidak valid (${lo}–${hi}).`
+    changes.minutes = n
+    return null
+  }
+  const amount = (field: string): string | null => {
+    if (!has(r, 'jumlah')) return null
+    const a = amountOf(r.jumlah)
+    if (!a || a.negative) return `Jumlah "${r.jumlah ?? ''}" tidak dikenali.`
+    changes[field] = a.amount
+    return null
+  }
+  let err: string | null = null
+  const run = (...results: (string | null)[]) => {
+    err ??= results.find((x) => x) ?? null
+  }
+  switch (table) {
+    case 'tugas':
+      run(text('judul', 'title', 200), date('tanggal', 'date'), role(false), size())
+      bool('penting', 'important')
+      bool('tuntas', 'done')
+      break
+    case 'agenda':
+      run(text('judul', 'title', 200), date('tanggal', 'date'), clock('jam', 'start', true), clock('sampai', 'end', true), role(true))
+      break
+    case 'sesi_latihan':
+      run(date('tanggal', 'date'), clock('jam', 'start', false), minutes(false, 10, 240))
+      break
+    case 'kartu': {
+      run(text('depan', 'front', 600), text('belakang', 'back', 1200))
+      if (has(r, 'sistem')) {
+        const raw = (r.sistem ?? '').trim()
+        const sys = raw ? STUDY_SYSTEMS.find((x) => normKey(x) === normKey(raw)) : ''
+        if (sys === undefined) err ??= `Sistem "${raw}" tidak dikenali.`
+        else changes.system = sys
+      }
+      break
+    }
+    case 'catatan':
+      run(text('teks', 'text', 4000), role(true))
+      bool('sematkan', 'pinned')
+      break
+    case 'transaksi': {
+      run(date('tanggal', 'date'), amount('amount'))
+      if (has(r, 'catatan')) changes.note = (r.catatan ?? '').trim().slice(0, 200)
+      if (has(r, 'kategori')) {
+        const cats = ctx.categories ?? DEFAULT_CATEGORIES
+        const found = matchCategory(r.kategori ?? '', 'expense', cats) ?? matchCategory(r.kategori ?? '', 'income', cats)
+        if (found) changes.categoryId = found
+        else err ??= `Kategori "${r.kategori}" tidak dikenali.`
+      }
+      break
+    }
+    case 'sesi_tentir': {
+      run(date('tanggal', 'date'), clock('jam', 'start', true), amount('fee'))
+      if (has(r, 'murid')) {
+        const v = (r.murid ?? '').trim().toUpperCase()
+        if (!/^[A-Z]{1,4}$/.test(v)) err ??= 'Murid harus berupa inisial saja (1–4 huruf).'
+        else changes.student = v
+      }
+      if (has(r, 'topik')) changes.topic = (r.topik ?? '').trim().slice(0, 120)
+      if (has(r, 'lama_jam')) {
+        const h = Number((r.lama_jam ?? '').replace(',', '.'))
+        if (!(h > 0 && h <= 12)) err ??= `Lama "${r.lama_jam}" tidak valid (jam, 0–12).`
+        else changes.hours = h
+      }
+      bool('lunas', 'paid')
+      break
+    }
+    case 'habit': {
+      run(text('judul', 'name', 100), size(), minutes(true, 1, 600), role(false))
+      if (has(r, 'hari')) {
+        const w = parseWeekdays(r.hari ?? '')
+        if (!w) err ??= `Hari "${r.hari}" tidak dikenali.`
+        else changes.weekdays = w
+      }
+      if (has(r, 'tipe_hari')) {
+        const t = parseDayTypes(r.tipe_hari ?? '')
+        if (!t?.length) err ??= `Tipe hari "${r.tipe_hari}" tidak dikenali.`
+        else changes.dayTypes = t
+      }
+      if (has(r, 'catatan')) changes.note = (r.catatan ?? '').trim().slice(0, 200)
+      bool('aktif', 'active')
+      break
+    }
+    case 'jaga': {
+      if (has(r, 'shift')) {
+        const t = normKey(r.shift ?? '')
+        if (/pagi/.test(t)) changes.shift = 'pagi'
+        else if (/malam/.test(t)) changes.shift = 'malam'
+        else if (!t) changes.shift = null
+        else err ??= `Shift "${r.shift}" tidak dikenali (pagi atau malam).`
+      }
+      break
+    }
+  }
+  if (err) return fail(err)
+  if (!Object.keys(changes).length)
+    return fail(`Tidak ada yang diubah: sebut minimal satu kolom (${AMEND_TABLES[table].columns.join(', ')}).`)
+  return { changes }
+}
+
+/** Ringkasan perubahan untuk pratinjau, mis. "tanggal 15 Des, jam 09.00". */
+export function describeChanges(
+  changes: Record<string, unknown>,
+  roleName: (id: string | undefined) => string,
+  categoryName: (id: string) => string,
+): string {
+  const parts: string[] = []
+  const nm = (k: string) => changes[k]
+  if ('title' in changes) parts.push(`judul "${String(nm('title'))}"`)
+  if ('name' in changes) parts.push(`nama "${String(nm('name'))}"`)
+  if ('front' in changes) parts.push('pertanyaan')
+  if ('back' in changes) parts.push('jawaban')
+  if ('system' in changes) parts.push(`sistem ${String(nm('system') || '(kosong)')}`)
+  if ('text' in changes) parts.push('isi catatan')
+  if ('date' in changes) parts.push(`tanggal ${formatDateShort(String(nm('date')))}`)
+  if ('start' in changes) parts.push(`jam ${String(nm('start') ?? '(kosong)')}`)
+  if ('end' in changes) parts.push(`sampai ${String(nm('end') ?? '(kosong)')}`)
+  if ('minutes' in changes) parts.push(`${String(nm('minutes') ?? '(kosong)')} menit`)
+  if ('roleId' in changes) parts.push(`peran ${nm('roleId') ? roleName(String(nm('roleId'))) : '(tanpa)'}`)
+  if ('important' in changes) parts.push(nm('important') ? 'penting' : 'tidak penting')
+  if ('done' in changes) parts.push(nm('done') ? 'selesai' : 'belum selesai')
+  if ('size' in changes) parts.push(`ukuran ${String(nm('size'))}`)
+  if ('pinned' in changes) parts.push(nm('pinned') ? 'disematkan' : 'tidak disematkan')
+  if ('amount' in changes) parts.push(rupiah(Number(nm('amount'))))
+  if ('fee' in changes) parts.push(`tarif ${rupiah(Number(nm('fee')))}`)
+  if ('categoryId' in changes) parts.push(`kategori ${categoryName(String(nm('categoryId')))}`)
+  if ('note' in changes) parts.push('catatan')
+  if ('student' in changes) parts.push(`murid ${String(nm('student'))}`)
+  if ('topic' in changes) parts.push('topik')
+  if ('hours' in changes) parts.push(`${String(nm('hours'))} jam`)
+  if ('paid' in changes) parts.push(nm('paid') ? 'lunas' : 'belum lunas')
+  if ('weekdays' in changes) parts.push('hari')
+  if ('dayTypes' in changes) parts.push('tipe hari')
+  if ('active' in changes) parts.push(nm('active') ? 'diaktifkan' : 'dinonaktifkan')
+  if ('shift' in changes) parts.push(nm('shift') ? `shift ${String(nm('shift'))}` : 'shift default')
+  return parts.join(', ')
 }
 
 const SLOT_WORDS: Record<string, MealSlot> = {
@@ -841,7 +1099,9 @@ export function parseImport(text: string, ctx: ImportContext): ImportRow[] {
   const rowCtx = ctx.debts && newDebts.length ? { ...ctx, debts: [...ctx.debts, ...newDebts] } : ctx
   const out: ImportRow[] = []
   for (const { line, rec } of records) {
-    const phi = detectPatientIdentity([rec.judul, rec.catatan, rec.depan, rec.belakang].filter(Boolean).join(' · '))
+    const phi = detectPatientIdentity(
+      [rec.judul, rec.catatan, rec.depan, rec.belakang, rec.teks, rec.topik, rec.label].filter(Boolean).join(' · '),
+    )
     const { items, error } = rowToItems(rec, rowCtx)
     if (error || !items) out.push({ line, error: error ?? 'Baris tidak bisa dibaca.' })
     else for (const item of items) out.push({ line, item, ...(phi ? { phi } : {}) })
@@ -853,6 +1113,8 @@ export function parseImport(text: string, ctx: ImportContext): ImportRow[] {
 export function itemLabel(item: ImportItem): string {
   if (item.kind === 'transaksi') return item.type === 'income' ? 'Pemasukan' : 'Pengeluaran'
   if (item.kind === 'setoran') return item.amount < 0 ? 'Penarikan tabungan' : 'Setoran tabungan'
+  if (item.kind === 'ubah' || item.kind === 'hapus')
+    return `${IMPORT_KIND_LABELS[item.kind]} ${AMEND_TABLES[item.table].label.toLowerCase()}`
   return IMPORT_KIND_LABELS[item.kind]
 }
 
@@ -900,6 +1162,10 @@ export function describeItem(
       ]
         .filter(Boolean)
         .join(' · ')
+    case 'ubah':
+      return `${item.label ?? `${AMEND_TABLES[item.table].label} ${item.id}`} → ${describeChanges(item.changes, roleName, categoryName)}`
+    case 'hapus':
+      return item.label ?? `${AMEND_TABLES[item.table].label} ${item.id}`
     case 'kartu':
       return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}${item.imageHint ? ' · perlu gambar' : ''}`
   }
