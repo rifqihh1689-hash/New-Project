@@ -5,6 +5,7 @@ import { dayKey } from '../domain/time'
 import { createId } from '../lib/id'
 import type { DayType, RitmeSlot } from '../types'
 import { setJaga, saveEvent } from './calendar'
+import { applyEdits, isEditItem } from './edits'
 import { saveCard } from './cards'
 import { addTask } from './daily'
 import { db } from './db'
@@ -37,6 +38,11 @@ export interface ImportSummary {
   harianUnknown: string[]
   /** Transaksi/cicilan/setoran yang sudah tercatat, atau utang/tabungan yang tidak ditemukan. */
   uangSkipped: number
+  /** Ubah/hapus data yang ada (agenda, tugas, sesi latihan, jaga). */
+  diubah: number
+  dihapus: number
+  /** Baris yang mau diubah/dihapus sudah tidak ada. */
+  editSkipped: number
 }
 
 /**
@@ -67,6 +73,9 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     harian: 0,
     harianUnknown: [],
     uangSkipped: 0,
+    diubah: 0,
+    dihapus: 0,
+    editSkipped: 0,
   }
   const now = Date.now()
 
@@ -243,6 +252,14 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
     await savePlanned({ date: it.date, kind: it.workout, start: it.start, minutes: it.minutes, day: it.day, run: it.run, source: 'claude' })
     sum.sesi++
   }
+  // Ubah/hapus data yang ada, setelah item baru ditulis (mis. "hapus jaga lama + jaga baru" di usulan yang sama).
+  const edits = items.filter(isEditItem)
+  if (edits.length) {
+    const r = await applyEdits(edits)
+    sum.diubah = r.changed
+    sum.dihapus = r.deleted
+    sum.editSkipped = r.skipped
+  }
   // Catatan harian: tidur, habit, mutaba'ah, suasana hati.
   for (const it of items) {
     if (it.kind !== 'harian') continue
@@ -275,6 +292,9 @@ export function summaryText(s: ImportSummary): string {
     s.kartu && `${s.kartu} kartu ulasan`,
     s.kartuSkipped && `${s.kartuSkipped} kartu sudah ada`,
     s.uangSkipped && `${s.uangSkipped} catatan uang dilewati (sudah ada / utang-tabungan tidak ditemukan)`,
+    s.diubah && `${s.diubah} data diubah`,
+    s.dihapus && `${s.dihapus} data dihapus`,
+    s.editSkipped && `${s.editSkipped} ubah/hapus dilewati (datanya sudah tidak ada)`,
   ].filter(Boolean)
   return parts.length ? `Diimpor: ${parts.join(', ')}.` : 'Tidak ada yang diimpor.'
 }

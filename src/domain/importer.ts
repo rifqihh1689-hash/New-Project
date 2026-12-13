@@ -1,4 +1,18 @@
-import type { Category, Chapter, DayType, Ingredient, ISODate, MealSlot, RitmeSlot, RunType, TransactionType, XpSize } from '../types'
+import type {
+  CalendarEvent,
+  Category,
+  Chapter,
+  DayType,
+  Ingredient,
+  ISODate,
+  MealSlot,
+  PlannedWorkout,
+  RitmeSlot,
+  RunType,
+  Task,
+  TransactionType,
+  XpSize,
+} from '../types'
 import { DEFAULT_CATEGORIES, guessCategory, matchCategory, parseAmount } from './money'
 import { parseIngredients } from './menu'
 import { DAY_TYPES } from './dayType'
@@ -25,6 +39,8 @@ export type ImportKind =
   | 'kartu'
   | 'sesi'
   | 'harian'
+  | 'ubah'
+  | 'hapus'
 
 export const IMPORT_KINDS: ImportKind[] = [
   'ritme',
@@ -41,6 +57,8 @@ export const IMPORT_KINDS: ImportKind[] = [
   'kartu',
   'sesi',
   'harian',
+  'ubah',
+  'hapus',
 ]
 
 export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
@@ -58,6 +76,38 @@ export const IMPORT_KIND_LABELS: Record<ImportKind, string> = {
   kartu: 'Kartu ulasan',
   sesi: 'Sesi latihan terjadwal',
   harian: 'Catatan harian',
+  ubah: 'Ubah data',
+  hapus: 'Hapus data',
+}
+
+/** Data yang sudah ada dan boleh diubah/dihapus lewat usulan. Jaga hanya bisa dihapus (jaga baru = item "jaga"). */
+export type EditTarget = 'agenda' | 'tugas' | 'sesi' | 'jaga'
+
+export const EDIT_TARGET_LABELS: Record<EditTarget, string> = {
+  agenda: 'agenda',
+  tugas: 'tugas',
+  sesi: 'sesi latihan',
+  jaga: 'jaga',
+}
+
+/** Perubahan yang diusulkan; kolom yang tidak ada = tetap. `start`/`end` null = jam dikosongkan. */
+export interface EditChanges {
+  title?: string
+  date?: ISODate
+  start?: string | null
+  end?: string | null
+  roleId?: string | null
+  important?: boolean
+  minutes?: number
+}
+
+/** Data terkini untuk memeriksa item ubah/hapus (id harus ada) dan menampilkan keadaan sebelumnya. */
+export interface EditRefs {
+  events: Pick<CalendarEvent, 'id' | 'title' | 'date' | 'start' | 'end' | 'roleId'>[]
+  tasks: Pick<Task, 'id' | 'title' | 'date' | 'roleId' | 'important' | 'done'>[]
+  planned: Pick<PlannedWorkout, 'id' | 'date' | 'kind' | 'start' | 'minutes' | 'day' | 'run'>[]
+  /** Tanggal yang bertipe jaga. */
+  jaga: { date: ISODate; shift?: JagaShift | null }[]
 }
 
 export type ImportItem =
@@ -117,6 +167,10 @@ export type ImportItem =
       day?: string
       run?: { type: RunType; km: number }
     }
+  /** Menghapus data yang ada. `id` = id baris (untuk jaga: tanggalnya); `before` = ringkasan baris itu saat diusulkan. */
+  | { kind: 'hapus'; target: EditTarget; id: string; before: string }
+  /** Mengubah data yang ada; hanya kolom di `changes` yang berubah. */
+  | { kind: 'ubah'; target: Exclude<EditTarget, 'jaga'>; id: string; before: string; changes: EditChanges }
 
 export interface ImportRow {
   /** Nomor baris di teks asli (CSV) atau urutan item (JSON), mulai 1. */
@@ -137,6 +191,8 @@ export interface ImportContext {
   /** Nama utang & tabungan yang ada, untuk memeriksa cicilan/setoran sebelum disetujui. */
   debts?: string[]
   savings?: string[]
+  /** Data terkini untuk item ubah/hapus. Tanpa ini item ubah/hapus ditolak. */
+  records?: EditRefs
 }
 
 type Rec = Record<string, string>
@@ -231,6 +287,10 @@ const COLUMN_ALIASES: Record<string, string> = {
   tempat: 'tempat',
   bekal: 'bekal',
   masak_lama: 'masak_lama',
+  objek: 'objek',
+  sasaran: 'objek',
+  data: 'objek',
+  id: 'id',
 }
 
 const normKey = (k: string) =>
@@ -302,6 +362,156 @@ const KIND_ALIASES: Record<string, ImportKind> = {
   sesi_latihan: 'sesi',
   jadwal_latihan: 'sesi',
   workout: 'sesi',
+  ubah: 'ubah',
+  edit: 'ubah',
+  ganti: 'ubah',
+  pindah: 'ubah',
+  hapus: 'hapus',
+  delete: 'hapus',
+  remove: 'hapus',
+  batalkan: 'hapus',
+}
+
+const EDIT_TARGET_ALIASES: Record<string, EditTarget> = {
+  agenda: 'agenda',
+  acara: 'agenda',
+  event: 'agenda',
+  events: 'agenda',
+  tugas: 'tugas',
+  task: 'tugas',
+  tasks: 'tugas',
+  sesi: 'sesi',
+  sesi_latihan: 'sesi',
+  latihan: 'sesi',
+  plannedworkouts: 'sesi',
+  jaga: 'jaga',
+}
+
+/** Ringkasan satu baris data yang ada (keadaan sebelum diubah/dihapus). */
+export function describeRecord(
+  target: EditTarget,
+  rec: EditRefs[keyof EditRefs][number],
+  roleName: (id: string | undefined) => string,
+): string {
+  switch (target) {
+    case 'agenda': {
+      const e = rec as EditRefs['events'][number]
+      return `${formatDateShort(e.date)}${e.start ? ` ${e.start}${e.end ? `–${e.end}` : ''}` : ''} · ${e.title}`
+    }
+    case 'tugas': {
+      const t = rec as EditRefs['tasks'][number]
+      return `${formatDateShort(t.date)} · ${t.title} · ${roleName(t.roleId)}${t.important ? ' · penting' : ''}${t.done ? ' · selesai' : ''}`
+    }
+    case 'sesi': {
+      const p = rec as EditRefs['planned'][number]
+      return `${formatDateShort(p.date)} ${p.start} · ${plannedTitle(p)} · ${p.minutes} mnt`
+    }
+    case 'jaga': {
+      const j = rec as EditRefs['jaga'][number]
+      return `${jagaLabel(j.shift ?? undefined)} ${formatDateShort(j.date)}`
+    }
+  }
+}
+
+function findRecord(refs: EditRefs, target: EditTarget, id: string) {
+  switch (target) {
+    case 'agenda':
+      return refs.events.find((x) => x.id === id)
+    case 'tugas':
+      return refs.tasks.find((x) => x.id === id)
+    case 'sesi':
+      return refs.planned.find((x) => x.id === id)
+    case 'jaga':
+      return refs.jaga.find((x) => x.date === id)
+  }
+}
+
+/** Kolom ubah/hapus → item. Id wajib cocok dengan data terkini supaya Claude tidak menebak. */
+function editRow(kind: 'ubah' | 'hapus', r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?: string } {
+  const target = EDIT_TARGET_ALIASES[normKey(r.objek ?? '')]
+  if (!target)
+    return {
+      error: `${kind === 'ubah' ? 'Ubah' : 'Hapus'} butuh "objek": agenda, tugas, sesi_latihan${kind === 'hapus' ? ', atau jaga' : ''}.`,
+    }
+  if (!ctx.records) return { error: 'Ubah/hapus hanya bisa lewat usulan Claude (butuh data terkini).' }
+  const roleName = (id: string | undefined) => ctx.roles.find((x) => x.id === id)?.name ?? 'Koas'
+  if (target === 'jaga') {
+    if (kind === 'ubah')
+      return { error: 'Jaga tidak diubah: hapus jaga lama lalu kirim item "jaga" baru (untuk ganti shift cukup item "jaga").' }
+    const date = parseDate(r.tanggal ?? r.id ?? '', ctx.today)
+    if (!date) return { error: 'Hapus jaga butuh "tanggal" (YYYY-MM-DD).' }
+    const rec = findRecord(ctx.records, 'jaga', date)
+    if (!rec) return { error: `Tanggal ${date} bukan hari jaga.` }
+    return { items: [{ kind, target, id: date, before: describeRecord('jaga', rec, roleName) }] }
+  }
+  const id = (r.id ?? '').trim()
+  if (!id) return { error: `"id" ${EDIT_TARGET_LABELS[target]} wajib (lihat list_records atau get_schedule).` }
+  const rec = findRecord(ctx.records, target, id)
+  if (!rec) return { error: `${EDIT_TARGET_LABELS[target]} dengan id "${id}" tidak ditemukan.` }
+  const before = describeRecord(target, rec, roleName)
+  if (kind === 'hapus') return { items: [{ kind, target, id, before }] }
+
+  const changes: EditChanges = {}
+  const has = (k: string) => k in r
+  if (has('tanggal')) {
+    const date = parseDate(r.tanggal, ctx.today)
+    if (!date) return { error: `Tanggal "${r.tanggal}" tidak dikenali (contoh 2026-11-12).` }
+    changes.date = date
+  }
+  if (target !== 'sesi' && has('judul')) {
+    const title = r.judul.trim()
+    if (!title) return { error: 'Judul baru kosong.' }
+    changes.title = title
+  }
+  if (target !== 'sesi' && has('peran')) {
+    const roleId = r.peran.trim() ? matchRole(r.peran, ctx.roles) : null
+    if (r.peran.trim() && !roleId) return { error: `Peran "${r.peran}" tidak dikenal.` }
+    if (!roleId && target === 'tugas') return { error: 'Tugas harus punya peran.' }
+    changes.roleId = roleId
+  }
+  if (target !== 'tugas' && has('jam')) {
+    const start = r.jam.trim() ? normalizeClock(r.jam) : null
+    if (r.jam.trim() && !start) return { error: `Jam "${r.jam}" tidak dikenali (contoh 08.00).` }
+    if (!start && target === 'sesi') return { error: 'Sesi latihan harus punya jam mulai.' }
+    changes.start = start
+  }
+  if (target === 'agenda' && has('sampai')) {
+    const end = r.sampai.trim() ? normalizeClock(r.sampai) : null
+    if (r.sampai.trim() && !end) return { error: `Jam selesai "${r.sampai}" tidak dikenali.` }
+    changes.end = end
+  }
+  if (target === 'tugas' && has('penting')) changes.important = yes(r.penting)
+  if (target === 'sesi' && has('menit')) {
+    const m = Math.round(Number(r.menit.replace(',', '.').replace(/[^\d.]/g, '')))
+    if (!(m >= 10 && m <= 240)) return { error: `Lama "${r.menit}" tidak valid (10–240 menit).` }
+    changes.minutes = m
+  }
+  if (!Object.keys(changes).length)
+    return {
+      error: `Tidak ada yang diubah. Kolom untuk ${EDIT_TARGET_LABELS[target]}: ${
+        target === 'agenda'
+          ? 'judul, tanggal, jam, sampai, peran'
+          : target === 'tugas'
+            ? 'judul, tanggal, peran, penting'
+            : 'tanggal, jam, menit'
+      }.`,
+    }
+  return { items: [{ kind, target, id, before, changes }] }
+}
+
+/** Ringkasan perubahan: "tanggal 15 Des · jam 09.00–11.00". */
+export function describeChanges(c: EditChanges, roleName: (id: string | undefined) => string): string {
+  return [
+    c.title !== undefined && `judul “${c.title}”`,
+    c.date && `tanggal ${formatDateShort(c.date)}`,
+    c.start !== undefined && (c.start ? `jam ${c.start}${c.end ? `–${c.end}` : ''}` : 'tanpa jam'),
+    c.start === undefined && c.end !== undefined && (c.end ? `selesai ${c.end}` : 'tanpa jam selesai'),
+    c.roleId !== undefined && (c.roleId ? `peran ${roleName(c.roleId)}` : 'tanpa peran'),
+    c.important !== undefined && (c.important ? 'penting' : 'tidak penting'),
+    c.minutes !== undefined && `${c.minutes} mnt`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 const INCOME_KIND = /^(pemasukan|masuk|income)$/
@@ -538,6 +748,9 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
   const role = (fallback: string | null) => (r.peran ? matchRole(r.peran, ctx.roles) : null) ?? guessRole(title, ctx.roles) ?? fallback
 
   switch (kind) {
+    case 'ubah':
+    case 'hapus':
+      return editRow(kind, r, ctx)
     case 'ritme': {
       const types = parseDayTypes(r.tipe_hari ?? '')
       if (!types?.length) return { error: 'Ritme butuh "tipe_hari" (stase, jaga, pasca, libur, atau semua).' }
@@ -853,6 +1066,8 @@ export function parseImport(text: string, ctx: ImportContext): ImportRow[] {
 export function itemLabel(item: ImportItem): string {
   if (item.kind === 'transaksi') return item.type === 'income' ? 'Pemasukan' : 'Pengeluaran'
   if (item.kind === 'setoran') return item.amount < 0 ? 'Penarikan tabungan' : 'Setoran tabungan'
+  if (item.kind === 'ubah') return `Ubah ${EDIT_TARGET_LABELS[item.target]}`
+  if (item.kind === 'hapus') return `Hapus ${EDIT_TARGET_LABELS[item.target]}`
   return IMPORT_KIND_LABELS[item.kind]
 }
 
@@ -900,6 +1115,10 @@ export function describeItem(
       ]
         .filter(Boolean)
         .join(' · ')
+    case 'hapus':
+      return item.before
+    case 'ubah':
+      return `${item.before} → ${describeChanges(item.changes, roleName)}`
     case 'kartu':
       return `${item.front.length > 80 ? `${item.front.slice(0, 80)}…` : item.front}${item.system ? ` · ${item.system}` : ''}${item.imageHint ? ' · perlu gambar' : ''}`
   }

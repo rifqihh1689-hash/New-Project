@@ -315,6 +315,57 @@ describe('jadwal terpadu', () => {
     expect(bad.isError).toBe(true)
     expect(bad.content[0].text).toMatch(/Jam mulai/)
   })
+  it('propose ubah/hapus: id dari get_schedule, keadaan sebelum → sesudah; id asal-asalan ditolak', async () => {
+    const c = cloud()
+    c.data.events = [
+      {
+        id: 'evt_seminar',
+        title: 'Seminar',
+        date: '2026-11-07',
+        start: '08.00',
+        end: '10.00',
+        kind: 'agenda',
+        roleId: null,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+      {
+        id: 'evt_rapat',
+        title: 'Rapat angkatan',
+        date: '2026-11-07',
+        start: null,
+        end: null,
+        kind: 'agenda',
+        roleId: null,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ].map((r) => c.cloud(r))
+    const sched = (await call(c, 'get_schedule', { from: '2026-11-05', to: '2026-11-07' })).structuredContent as Record<string, any>
+    expect(sched.days[0].items.find((i: { source: string }) => i.source === 'latihan').id).toBe('#plw:2026-11-05:beban')
+    expect(sched.days[2].items.find((i: { source: string }) => i.source === 'agenda').id).toBe('evt_seminar')
+    expect(sched.days[2].allDay).toEqual([{ id: 'evt_rapat', title: 'Rapat angkatan' }])
+
+    const ok = await call(c, 'propose', {
+      summary: 'Geser jadwal',
+      items: [
+        { jenis: 'ubah', objek: 'agenda', id: 'evt_seminar', jam: '13.00', sampai: '15.00' },
+        { jenis: 'hapus', objek: 'sesi_latihan', id: '#plw:2026-11-05:beban' },
+        { jenis: 'hapus', objek: 'jaga', tanggal: '2026-11-06' },
+      ],
+    })
+    expect(ok.isError).toBeUndefined()
+    expect(ok.content[0].text).toMatch(/Ubah agenda: Sab, 7 Nov 08\.00–10\.00 · Seminar → jam 13\.00–15\.00/)
+    expect(ok.content[0].text).toMatch(/Hapus sesi latihan: Kam, 5 Nov 16\.30/)
+    expect(ok.content[0].text).toMatch(/Hapus jaga: .*6 Nov/)
+    expect(c.posted[0].rows[0]).toMatchObject({ status: 'menunggu' })
+
+    const bad = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', objek: 'agenda', id: 'evt_tebakan' }] })
+    expect(bad.isError).toBe(true)
+    expect(bad.content[0].text).toMatch(/tidak ditemukan/)
+    const notJaga = await call(c, 'propose', { summary: 'x', items: [{ jenis: 'hapus', objek: 'jaga', tanggal: '2026-11-05' }] })
+    expect(notJaga.content[0].text).toMatch(/bukan hari jaga/)
+  })
 })
 
 describe('propose', () => {
