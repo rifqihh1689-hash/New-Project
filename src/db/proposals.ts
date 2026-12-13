@@ -1,7 +1,9 @@
-import { parseImport, type ImportRow } from '../domain/importer'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { parseImport, type EditRefs, type ImportRow } from '../domain/importer'
 import { createId } from '../lib/id'
 import type { ISODate, Proposal, Role } from '../types'
 import { db } from './db'
+import { isEditItem, restoreEdits, snapshotEdits } from './edits'
 import { snapshotDates, restoreSnapshots } from './harian'
 import { applyImport, summaryText } from './importer'
 import { loadMoneyRefs, type MoneyRefs } from './money'
@@ -11,9 +13,28 @@ export async function loadProposals(): Promise<Proposal[]> {
   return (await db.proposals.toArray()).sort((a, b) => b.createdAt - a.createdAt)
 }
 
+/** Data terkini yang boleh diubah/dihapus lewat usulan (agenda, tugas, sesi latihan, jaga). */
+export async function loadEditRefs(): Promise<EditRefs> {
+  const [events, tasks, planned, jagaDays] = await Promise.all([
+    db.events.toArray(),
+    db.tasks.toArray(),
+    db.plannedWorkouts.toArray(),
+    db.days.where('type').equals('jaga').toArray(),
+  ])
+  return { events, tasks, planned, jaga: jagaDays.map((d) => ({ date: d.date, shift: d.jagaShift ?? null })) }
+}
+
+export const useEditRefs = () => useLiveQuery(loadEditRefs, [])
+
 /** Baris pratinjau sebuah usulan (sama dengan pratinjau Impor). */
-export function previewProposal(p: Pick<Proposal, 'items'>, roles: Role[], today: ISODate, money?: MoneyRefs): ImportRow[] {
-  return parseImport(JSON.stringify(p.items ?? []), { roles, today, ...money })
+export function previewProposal(
+  p: Pick<Proposal, 'items'>,
+  roles: Role[],
+  today: ISODate,
+  money?: MoneyRefs,
+  records?: EditRefs,
+): ImportRow[] {
+  return parseImport(JSON.stringify(p.items ?? []), { roles, today, ...money, records })
 }
 
 /** Usulan yang dibuat di app (mis. tes); connector menulis langsung lewat REST dengan bentuk yang sama. */
@@ -40,12 +61,21 @@ export async function addProposal(summary: string, items: Record<string, unknown
 export async function approveProposal(id: string, today: ISODate, selected?: Set<number>): Promise<string> {
   const p = await db.proposals.get(id)
   if (!p || p.status !== 'menunggu') throw new Error('Usulan sudah diputuskan.')
-  const rows = previewProposal(p, await loadRoles(), today, await loadMoneyRefs())
+  const rows = previewProposal(p, await loadRoles(), today, await loadMoneyRefs(), await loadEditRefs())
   const items = rows.filter((r, i) => r.item && !r.phi && (!selected || selected.has(i))).map((r) => r.item!)
   const harianDates = items.flatMap((it) => (it.kind === 'harian' ? [it.date] : []))
   const undo = harianDates.length ? await snapshotDates(harianDates) : undefined
+  const edits = items.filter(isEditItem)
+  const revert = edits.length ? await snapshotEdits(edits) : undefined
   const result = items.length ? summaryText(await applyImport(items)) : 'Tidak ada item yang diterapkan.'
-  await db.proposals.update(id, { status: 'disetujui', decidedAt: Date.now(), result, ...(undo ? { undo } : {}), updatedAt: Date.now() })
+  await db.proposals.update(id, {
+    status: 'disetujui',
+    decidedAt: Date.now(),
+    result,
+    ...(undo ? { undo } : {}),
+    ...(revert ? { revert } : {}),
+    updatedAt: Date.now(),
+  })
   return result
 }
 
@@ -74,6 +104,15 @@ export async function undoAutoProposal(id: string): Promise<void> {
   await db.proposals.update(id, { undone: true, result: `${p.result ?? ''} Diurungkan.`.trim(), updatedAt: Date.now() })
 }
 
+/** Mengurungkan ubah/hapus dari usulan yang disetujui: agenda, tugas, sesi latihan, dan jaga kembali seperti semula. */
+export async function undoProposalEdits(id: string): Promise<boolean> {
+  const p = await db.proposals.get(id)
+  if (!p?.revert || p.undone) return false
+  await restoreEdits(p.revert)
+  await db.proposals.update(id, { undone: true, result: `${p.result ?? ''} Ubah/hapus diurungkan.`.trim(), updatedAt: Date.now() })
+  return true
+}
+
 export async function rejectProposal(id: string): Promise<void> {
   await db.proposals.update(id, { status: 'ditolak', decidedAt: Date.now(), updatedAt: Date.now() })
 }
@@ -94,10 +133,10 @@ export const COMPACT_AFTER_DAYS = 30
 export async function compactProposals(now: number = Date.now()): Promise<number> {
   const cutoff = now - COMPACT_AFTER_DAYS * 86_400_000
   const old = (await db.proposals.where('status').anyOf('disetujui', 'ditolak').toArray()).filter(
-    (p) => p.decidedAt != null && p.decidedAt < cutoff && (p.items.length > 0 || !!p.undo),
+    (p) => p.decidedAt != null && p.decidedAt < cutoff && (p.items.length > 0 || !!p.undo || !!p.revert),
   )
   if (!old.length) return 0
-  await db.proposals.bulkPut(old.map((p) => ({ ...p, items: [], undo: undefined, updatedAt: now })))
+  await db.proposals.bulkPut(old.map((p) => ({ ...p, items: [], undo: undefined, revert: undefined, updatedAt: now })))
   return old.length
 }
 

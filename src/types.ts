@@ -427,8 +427,15 @@ export interface Proposal extends Stamped {
   auto?: boolean
   /** Keadaan tanggal-tanggal sebelum catatan harian diterapkan, untuk Urungkan. */
   undo?: { date: ISODate; day: Day | null; habitLogs: HabitLog[]; mutabaahLogs: MutabaahLog[] }[]
-  /** `true` bila catatan harian otomatis sudah diurungkan. */
+  /** `true` bila catatan harian otomatis atau ubah/hapus sudah diurungkan. */
   undone?: boolean
+  /** Keadaan baris yang diubah/dihapus usulan ini sebelum disetujui (`row: null` = belum ada), untuk Urungkan. */
+  revert?: {
+    events: { id: string; row: CalendarEvent | null }[]
+    tasks: { id: string; row: Task | null }[]
+    planned: { id: string; row: PlannedWorkout | null }[]
+    days: { date: ISODate; day: Day | null; habitLogs: HabitLog[]; mutabaahLogs: MutabaahLog[] }[]
+  }
 }
 
 // ---------- Menu & makan ----------

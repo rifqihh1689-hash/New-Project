@@ -22,10 +22,12 @@ import {
   rejectProposal,
   reopenProposal,
   restoreProposals,
+  undoProposalEdits,
+  useEditRefs,
 } from '../../db/proposals'
 import { roleLookup, useRoles } from '../../db/structure'
 import { DAY_TYPE_LABELS } from '../../domain/dayType'
-import { describeItem, itemLabel } from '../../domain/importer'
+import { describeItem, itemLabel, type EditRefs } from '../../domain/importer'
 import { categoryLookup } from '../../domain/money'
 import { useSelection } from '../../lib/selection'
 import type { Proposal, Role } from '../../types'
@@ -37,12 +39,14 @@ function Pending({
   p,
   roles,
   money,
+  records,
   today,
   select,
 }: {
   p: Proposal
   roles: Role[]
   money: MoneyRefs
+  records: EditRefs
   today: string
   /** Mode Pilih: kartu diringkas jadi satu baris pilihan. */
   select?: { checked: boolean; onToggle: () => void }
@@ -50,7 +54,7 @@ function Pending({
   const toast = useToast()
   const role = roleLookup(roles)
   const cat = categoryLookup(money.categories)
-  const rows = previewProposal(p, roles, today, money)
+  const rows = previewProposal(p, roles, today, money, records)
   const [skipped, setSkipped] = useState<Set<number>>(new Set())
   const usable = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.item && !r.phi)
   const chosen = usable.filter(({ i }) => !skipped.has(i))
@@ -74,7 +78,12 @@ function Pending({
   const approve = async () => {
     try {
       const result = await approveProposal(p.id, today, new Set(chosen.map(({ i }) => i)))
-      toast({ message: result, duration: 6000 })
+      const edits = chosen.some(({ r }) => r.item?.kind === 'ubah' || r.item?.kind === 'hapus')
+      toast({
+        message: result,
+        duration: edits ? 10000 : 6000,
+        ...(edits ? { action: { label: 'Urungkan', onClick: () => void undoProposalEdits(p.id) } } : {}),
+      })
     } catch (e) {
       toast({ message: (e as Error).message, tone: 'error' })
     }
@@ -108,7 +117,11 @@ function Pending({
                   }
                 />
                 <span className="flex-1">
-                  <span className="text-muted">{itemLabel(r.item)} · </span>
+                  <span
+                    className={r.item.kind === 'hapus' ? 'font-medium text-danger' : r.item.kind === 'ubah' ? 'font-medium' : 'text-muted'}
+                  >
+                    {itemLabel(r.item)} ·{' '}
+                  </span>
                   {r.item.kind === 'ritme' && <span className="text-muted">{DAY_TYPE_LABELS[r.item.dayType]} · </span>}
                   {describeItem(
                     r.item,
@@ -214,6 +227,20 @@ function History({ decided }: { decided: Proposal[] }) {
                         {p.result ? ` · ${p.result}` : ''}
                       </div>
                     </div>
+                    {!sel.active && p.revert && !p.undone && (
+                      <button
+                        type="button"
+                        className="btn-ghost -my-0.5 shrink-0 border border-line px-2 py-1 text-xs"
+                        aria-label={`Urungkan ubah/hapus: ${p.summary || 'usulan'}`}
+                        onClick={() =>
+                          void undoProposalEdits(p.id).then(
+                            (ok) => ok && toast({ message: 'Ubah/hapus diurungkan; data kembali seperti semula.' }),
+                          )
+                        }
+                      >
+                        Urungkan
+                      </button>
+                    )}
                     {!sel.active && (
                       <button
                         type="button"
@@ -242,6 +269,7 @@ export function UsulanPage() {
   const today = useToday()
   const roles = useRoles()
   const money = useMoneyRefs()
+  const records = useEditRefs()
   const list = useLiveQuery(loadProposals)
   const pending = list?.filter((p) => p.status === 'menunggu') ?? []
   const decided = list?.filter((p) => p.status !== 'menunggu') ?? []
@@ -270,10 +298,11 @@ export function UsulanPage() {
       <PageTop title="Usulan" />
       <h1 className="mt-4 text-[26px] font-semibold tracking-tight md:hidden">Usulan</h1>
       <p className="mt-2 max-w-[640px] text-[13px] text-muted md:mt-3">
-        Semua yang ditulis Claude lewat connector masuk ke sini dulu. Pilih item yang mau dipakai, lalu setujui. Tidak ada usulan yang
-        menghapus data, dan item yang mirip identitas pasien tidak pernah ditulis.
+        Semua yang ditulis Claude lewat connector masuk ke sini dulu. Pilih item yang mau dipakai, lalu setujui. Claude juga bisa
+        mengusulkan mengubah atau menghapus agenda, tugas, sesi latihan, dan jaga, tapi tidak ada yang berubah sebelum kamu setujui, dan
+        setelah disetujui masih bisa diurungkan dari Riwayat. Item yang mirip identitas pasien tidak pernah ditulis.
       </p>
-      {list && roles && money && (
+      {list && roles && money && records && (
         <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
           {pending.length > 1 && (
             <div className="flex items-center gap-2 lg:col-span-2">
@@ -287,6 +316,7 @@ export function UsulanPage() {
               p={p}
               roles={roles}
               money={money}
+              records={records}
               today={today}
               select={sel.active ? { checked: sel.has(p.id), onToggle: () => sel.toggle(p.id) } : undefined}
             />
