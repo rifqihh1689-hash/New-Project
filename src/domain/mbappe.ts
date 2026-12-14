@@ -19,8 +19,8 @@ import { guessRole, type RoleRef } from './quickCapture'
 import { addDays, isValidISODate } from './time'
 
 /**
- * Impor file export MBAPPE OS (levelup, schemaVersion 1–2) ke model Qawwam.
- * Fungsi murni: hanya menyusun rencana; penulisan (dengan aturan "Qawwam menang") ada di db/mbappe.ts.
+ * Impor file export MBAPPE OS (levelup, schemaVersion 1–2) ke model Levelo.
+ * Fungsi murni: hanya menyusun rencana; penulisan (dengan aturan "Levelo menang") ada di db/mbappe.ts.
  */
 
 type Obj = Record<string, unknown>
@@ -30,7 +30,7 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
 
 const TYPE_MAP: Record<string, DayType> = { NORMAL: 'stase', JAGA: 'jaga', PASCA: 'pasca', LIBUR: 'libur' }
 
-/** Quest MBAPPE yang sudah punya padanan habit bawaan Qawwam. */
+/** Quest MBAPPE yang sudah punya padanan habit bawaan Levelo. */
 const HABIT_EQUIV: Record<string, string> = {
   q_sleep: '#habit:sleep',
   q_workend: '#habit:workend',

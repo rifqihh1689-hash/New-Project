@@ -18,7 +18,7 @@ export interface MbappeSummary {
   rules: boolean
 }
 
-/** Tambah baris yang ID-nya belum ada; yang sudah ada (data Qawwam atau impor sebelumnya) tidak disentuh. */
+/** Tambah baris yang ID-nya belum ada; yang sudah ada (data Levelo atau impor sebelumnya) tidak disentuh. */
 export async function addMissing<T extends { id: string }>(
   table: EntityTable<T, 'id'>,
   rows: T[],
@@ -31,8 +31,8 @@ export async function addMissing<T extends { id: string }>(
 }
 
 /**
- * Menulis rencana impor MBAPPE OS. Data Qawwam menang: tanggal, habit, log, stase, dan Muhasabah
- * yang sudah ada tidak ditimpa, jadi impor aman diulang. Aturan XP hanya diambil bila belum diubah di Qawwam.
+ * Menulis rencana impor MBAPPE OS. Data Levelo menang: tanggal, habit, log, stase, dan Muhasabah
+ * yang sudah ada tidak ditimpa, jadi impor aman diulang. Aturan XP hanya diambil bila belum diubah di Levelo.
  */
 export async function applyMbappe(plan: MbappePlan): Promise<MbappeSummary> {
   return db.transaction(

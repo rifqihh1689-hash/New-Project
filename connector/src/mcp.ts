@@ -5,7 +5,7 @@
 import { INSTRUCTIONS, ToolError, TOOLS, type ToolContext } from './tools'
 
 export const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
-export const SERVER_INFO = { name: 'qawwam', title: 'Qawwam', version: '0.1.0' }
+export const SERVER_INFO = { name: 'qawwam', title: 'Levelo', version: '0.1.0' }
 
 interface RpcRequest {
   jsonrpc: '2.0'

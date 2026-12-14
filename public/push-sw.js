@@ -1,4 +1,4 @@
-/* Pengingat Qawwam. Push datang tanpa isi; teksnya ditentukan dari jam WIB saat diterima. */
+/* Pengingat Levelo. Push datang tanpa isi; teksnya ditentukan dari jam WIB saat diterima. */
 self.addEventListener('push', (event) => {
   const hour = (new Date().getUTCHours() + 7) % 24
   const pagi = hour >= 3 && hour < 12

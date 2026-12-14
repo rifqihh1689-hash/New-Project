@@ -7,7 +7,7 @@ const AFTER_STASE_LIMIT = 18 * 60
 
 const formatSlotClock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`
 
-/** Menit untuk mengurutkan slot: sebelum 03.00 dianggap akhir hari (hari Qawwam berganti 03.00). */
+/** Menit untuk mengurutkan slot: sebelum 03.00 dianggap akhir hari (hari Levelo berganti 03.00). */
 export function slotOrder(time: string): number {
   const m = parseClock(time) ?? 0
   return m < 180 ? m + 1440 : m

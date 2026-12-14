@@ -23,8 +23,8 @@ describe('impor MBAPPE OS ke database', () => {
     expect(frozenXp).toBe(432)
   })
 
-  it('data Qawwam menang dan impor aman diulang', async () => {
-    await setDayType('2026-11-04', 'libur') // sudah diisi di Qawwam
+  it('data Levelo menang dan impor aman diulang', async () => {
+    await setDayType('2026-11-04', 'libur') // sudah diisi di Levelo
     const first = await applyMbappe(plan())
     expect(first).toMatchObject({ days: 6, daysSkipped: 1 })
     expect((await db.days.get('#day:2026-11-04'))?.type).toBe('libur')

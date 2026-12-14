@@ -145,7 +145,7 @@ export function SettingsPage() {
             <h2 className="card-title">Pasang di layar utama</h2>
             {install.canInstall ? (
               <button type="button" className="btn-primary" onClick={() => void install.install()}>
-                Pasang Qawwam
+                Pasang Levelo
               </button>
             ) : (
               <p className="text-[13px] text-muted">
@@ -155,7 +155,7 @@ export function SettingsPage() {
           </section>
         )}
 
-        <p className="py-2 text-center text-xs text-faint">Qawwam v{__APP_VERSION__} · قَوَّام</p>
+        <p className="py-2 text-center text-xs text-faint">Levelo v{__APP_VERSION__}</p>
       </div>
     </>
   )
