@@ -2,7 +2,7 @@
   "name": "qawwam",
   "private": true,
   "version": "0.1.0",
-  "description": "Nanjak — pengatur hidup pribadi selama koas → UKMPPD → PPDS (PWA, offline, sinkron Dexie Cloud)",
+  "description": "Levelo — pengatur hidup pribadi selama koas → UKMPPD → PPDS (PWA, offline, sinkron Dexie Cloud)",
   "type": "module",
   "engines": {
     "node": "^22.22.2 || >=24.15.0"

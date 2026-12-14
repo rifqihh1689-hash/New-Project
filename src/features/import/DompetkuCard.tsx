@@ -47,8 +47,8 @@ export function DompetkuCard({ data, onDone }: { data: Record<string, unknown>; 
         {row('Kategori buatan sendiri', plan.categories.length)}
       </ul>
       <ul className="mt-3 grid gap-1 text-xs text-muted">
-        <li>Kategori bawaan Dompetku dipetakan ke kategori Nanjak (Gaji → Kiriman & gaji, Tagihan → Kos & tagihan).</li>
-        <li>Data yang sudah ada di Nanjak tidak ditimpa; impor aman diulang. Transaksi berulang tidak akan tercatat dobel.</li>
+        <li>Kategori bawaan Dompetku dipetakan ke kategori Levelo (Gaji → Kiriman & gaji, Tagihan → Kos & tagihan).</li>
+        <li>Data yang sudah ada di Levelo tidak ditimpa; impor aman diulang. Transaksi berulang tidak akan tercatat dobel.</li>
         {s.notesDropped > 0 && <li>{s.notesDropped} catatan berisi pola identitas pasien dikosongkan.</li>}
         {s.skipped > 0 && <li>{s.skipped} transaksi rusak dilewati.</li>}
       </ul>

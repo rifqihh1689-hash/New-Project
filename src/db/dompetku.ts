@@ -2,7 +2,7 @@ import type { DompetkuPlan } from '../domain/dompetku'
 import { db } from './db'
 import { addMissing } from './mbappe'
 
-/** Menulis impor Dompetku. Data yang sudah ada di Nanjak (ID sama) tidak ditimpa, jadi aman diulang. */
+/** Menulis impor Dompetku. Data yang sudah ada di Levelo (ID sama) tidak ditimpa, jadi aman diulang. */
 export async function applyDompetku(plan: DompetkuPlan) {
   return db.transaction('rw', [db.categories, db.transactions, db.budgets, db.recurring], async () => {
     const categories = await addMissing(db.categories, plan.categories)

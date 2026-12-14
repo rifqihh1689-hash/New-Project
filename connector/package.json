@@ -2,7 +2,7 @@
   "name": "qawwam-connector",
   "private": true,
   "type": "module",
-  "description": "Connector MCP Nanjak untuk Claude (Cloudflare Worker): membaca data Dexie Cloud dan mengirim Usulan.",
+  "description": "Connector MCP Levelo untuk Claude (Cloudflare Worker): membaca data Dexie Cloud dan mengirim Usulan.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

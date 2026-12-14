@@ -13,14 +13,14 @@ export function PwaUpdater() {
 
   useEffect(() => {
     if (!offlineReady) return
-    toast({ message: 'Nanjak siap dipakai tanpa internet.', tone: 'info' })
+    toast({ message: 'Levelo siap dipakai tanpa internet.', tone: 'info' })
     setOfflineReady(false)
   }, [offlineReady, setOfflineReady, toast])
 
   useEffect(() => {
     if (!needRefresh) return
     toast({
-      message: 'Versi baru Nanjak tersedia.',
+      message: 'Versi baru Levelo tersedia.',
       tone: 'info',
       duration: 15000,
       action: { label: 'Perbarui', onClick: () => void updateServiceWorker(true) },

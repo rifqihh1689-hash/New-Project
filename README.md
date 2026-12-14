@@ -1,6 +1,6 @@
-# Nanjak
+# Levelo
 
-**Nanjak** (dulu bernama Qawwam; "nanjak" = mendaki, naik pelan tapi pasti). Satu app untuk mengatur hidup selama **koas → UKMPPD → PPDS Ortopedi**: tipe hari, tugas per peran, tidur, mutaba'ah, tentir, dan uang. Menggabungkan [MBAPPE OS](https://github.com/rifqihh1689-hash/levelup) dan [Dompetku](https://github.com/rifqihh1689-hash/dompetku).
+**Levelo** (dulu bernama Qawwam; "Levelo" = naik level, selaras dengan XP, streak, dan Main Quest). Satu app untuk mengatur hidup selama **koas → UKMPPD → PPDS Ortopedi**: tipe hari, tugas per peran, tidur, mutaba'ah, tentir, dan uang. Menggabungkan [MBAPPE OS](https://github.com/rifqihh1689-hash/levelup) dan [Dompetku](https://github.com/rifqihh1689-hash/dompetku).
 
 PWA offline-first: bisa dipasang di layar utama HP, iPad, dan laptop, jalan tanpa internet, dan tersinkron lewat Dexie Cloud. Keputusan desain lengkap ada di [DESIGN.md](DESIGN.md).
 
@@ -31,7 +31,7 @@ PWA offline-first: bisa dipasang di layar utama HP, iPad, dan laptop, jalan tanp
 - **Perpustakaan**: katalog buku ajar dari Google Drive (judul, sistem, stase, jenis, ukuran, tautan). Cari, saring, kelompokkan per sistem/stase/jenis; judul membuka berkas di Drive. Katalog diimpor Claude lewat Usulan (jenis `buku`, ID Drive sama dilewati) atau ditambah manual; hanya daftar, berkasnya tetap di Drive.
 - **Usulan & connector Claude**: Claude membaca ringkasan, data, dan rencana latihan lewat connector (`connector/`, Cloudflare Worker) dan mengirim usulan (tugas, jaga, habit, stase, ritme, menu), termasuk mengubah atau menghapus data yang sudah ada (agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, habit); kamu memilih item lalu menyetujuinya di halaman Usulan, dan ubah/hapus bisa diurungkan dari Riwayat. Panduan pasang di `connector/README.md`.
 - **Jadwal fleksibel**: jam masuk/pulang per stase, ritme harian per tipe hari (Setelan), kalimat pembuka ikut jam pulang.
-- **Impor MBAPPE OS**: pilih file export (atau tempel JSON) di halaman Impor; hari & XP beku, quest → habit, mutaba'ah, stase, Main Quest, Raid → Muhasabah, utang & dana jembatan ikut. Data Nanjak tidak ditimpa, aman diulang.
+- **Impor MBAPPE OS**: pilih file export (atau tempel JSON) di halaman Impor; hari & XP beku, quest → habit, mutaba'ah, stase, Main Quest, Raid → Muhasabah, utang & dana jembatan ikut. Data Levelo tidak ditimpa, aman diulang.
 - **Impor jadwal**: tempel sel Google Sheets/CSV atau balasan Claude (untuk screenshot, PDF, catatan program latihan) → pratinjau → impor. Jenis: ritme, habit/latihan, tugas, jaga, stase. Aman diulang.
 - **Sinkron**: Dexie Cloud dengan layar masuk berbahasa Indonesia (email + kode). **Setelan**: tema, stase, ritme, fase hidup & peran, export JSON.
 

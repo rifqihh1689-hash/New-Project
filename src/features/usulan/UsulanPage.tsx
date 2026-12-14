@@ -340,7 +340,7 @@ export function UsulanPage() {
                 <Inbox size={17} aria-hidden="true" /> Belum ada usulan
               </h2>
               <p className="text-[13px] text-muted">
-                Minta Claude (dengan connector Nanjak) mis. “susun tugas belajar UKMPPD minggu ini dari jadwal jagaku” atau “buat menu
+                Minta Claude (dengan connector Levelo) mis. “susun tugas belajar UKMPPD minggu ini dari jadwal jagaku” atau “buat menu
                 minggu depan Rp350 rb”. Tanpa connector, minta JSON lewat{' '}
                 <a href={routeHref('impor')} className="underline underline-offset-2">
                   Impor

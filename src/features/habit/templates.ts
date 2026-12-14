@@ -4,7 +4,7 @@ export type HabitTemplate = Pick<Habit, 'name' | 'roleId' | 'size' | 'dayTypes' 
 
 const WORK: DayType[] = ['stase', 'libur']
 
-/** Tambah cepat: habit inti dari MBAPPE OS, disesuaikan dengan peran Nanjak. */
+/** Tambah cepat: habit inti dari MBAPPE OS, disesuaikan dengan peran Levelo. */
 export const HABIT_TEMPLATES: HabitTemplate[] = [
   { name: 'Blok belajar 45 mnt', roleId: '#role:ukmppd', size: 'sedang', dayTypes: WORK, weekdays: [], minutes: 45 },
   { name: 'Drill 10 soal UKMPPD', roleId: '#role:ukmppd', size: 'sedang', dayTypes: WORK, weekdays: [], minutes: null },

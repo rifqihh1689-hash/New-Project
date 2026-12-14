@@ -7,8 +7,8 @@ const ALERTS: Partial<Record<DXCAlert['messageCode'], string>> = {
   INVALID_EMAIL: 'Format email belum benar.',
   LICENSE_LIMIT_REACHED: 'Batas pengguna paket Dexie Cloud sudah tercapai.',
   NO_SEATS_AVAILABLE: 'Batas pengguna paket Dexie Cloud sudah tercapai.',
-  USER_NOT_REGISTERED: 'Email ini belum terdaftar di database Nanjak.',
-  USER_NOT_ACCEPTED: 'Email ini belum diizinkan masuk ke database Nanjak.',
+  USER_NOT_REGISTERED: 'Email ini belum terdaftar di database Levelo.',
+  USER_NOT_ACCEPTED: 'Email ini belum diizinkan masuk ke database Levelo.',
   USER_DEACTIVATED: 'Akun ini sedang dinonaktifkan.',
   LOGOUT_CONFIRMATION: '{numUnsyncedChanges} perubahan belum tersinkron akan hilang dari perangkat ini.',
 }

@@ -78,7 +78,7 @@ export function csvTemplate(): string {
 }
 
 /**
- * Perintah untuk Claude: ubah screenshot/PDF/catatan jadi JSON Nanjak.
+ * Perintah untuk Claude: ubah screenshot/PDF/catatan jadi JSON Levelo.
  * Ditempel di app Claude bersama lampirannya; balasannya ditempel kembali di Impor.
  */
 export function claudePrompt(today: string, roles: Role[]): string {
@@ -86,7 +86,7 @@ export function claudePrompt(today: string, roles: Role[]): string {
     .filter((r) => !r.archived)
     .map((r) => `${r.id.replace(/^#role:/, '')} (${r.name})`)
     .join(', ')
-  return `Tolong ubah jadwal, program, atau catatan keuangan di lampiran (screenshot, PDF, mutasi rekening, atau catatan) menjadi data untuk app Nanjak.
+  return `Tolong ubah jadwal, program, atau catatan keuangan di lampiran (screenshot, PDF, mutasi rekening, atau catatan) menjadi data untuk app Levelo.
 
 Balas HANYA dengan satu blok \`\`\`json berisi {"items": [...]}. Hari ini ${today} (WIB). Tanggal pakai YYYY-MM-DD, jam pakai HH.MM.
 

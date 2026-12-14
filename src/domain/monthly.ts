@@ -42,7 +42,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '�
 export function monthSummaryText(month: MonthKey, n: WeekNumbers, prev: WeekNumbers | null, weeks: WeekRow[], x: MonthExtras): string {
   const sj = sleepVsJaga(weeks)
   const lines = [
-    `Muhasabah bulanan Nanjak — ${formatMonth(month)}`,
+    `Muhasabah bulanan Levelo — ${formatMonth(month)}`,
     '',
     `XP ${n.xp}${prev ? ` (bulan lalu ${prev.xp})` : ''}; hari lolos ${n.passDays}/${n.recordedDays}; jaga ${n.jaga}×; lembur ${n.overtime}×.`,
     `Tidur rata-rata (selain pasca-jaga): ${n.avgSleep ?? '–'} j${prev?.avgSleep != null ? ` (bulan lalu ${prev.avgSleep} j)` : ''}.`,

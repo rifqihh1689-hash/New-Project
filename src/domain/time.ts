@@ -24,7 +24,7 @@ export const MONTH_NAMES = [
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** Tanggal Nanjak untuk sebuah waktu: WIB, berganti pukul 03.00. */
+/** Tanggal Levelo untuk sebuah waktu: WIB, berganti pukul 03.00. */
 export function dayKey(nowMs: number = Date.now()): ISODate {
   return new Date(nowMs + WIB_OFFSET_MS - ROLLOVER_HOUR * 3600_000).toISOString().slice(0, 10)
 }

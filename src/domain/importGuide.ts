@@ -1,5 +1,5 @@
 /**
- * Format item JSON Nanjak, dipakai perintah Impor untuk Claude dan tool `propose` di connector.
+ * Format item JSON Levelo, dipakai perintah Impor untuk Claude dan tool `propose` di connector.
  * Satu sumber supaya keduanya tidak pernah berbeda.
  */
 export const IMPORT_ITEM_GUIDE = `- {"jenis":"ritme","tipe_hari":"stase|jaga|pasca|libur","jam":"06.00","sampai":"14.00","judul":"...","peran":"...","catatan":"..."}  → jadwal harian berulang; satu set lengkap per tipe hari (menggantikan jadwal lama tipe itu).

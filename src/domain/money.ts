@@ -36,7 +36,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   cat('lainnya', 'Lainnya', 'ellipsis', '#64748b', 'both', 11),
 ]
 
-/** Kategori bawaan Dompetku → padanan di Nanjak (untuk impor backup). */
+/** Kategori bawaan Dompetku → padanan di Levelo (untuk impor backup). */
 export const DOMPETKU_CATEGORY_MAP: Record<string, string> = {
   'cat-makan': '#cat:makan',
   'cat-transportasi': '#cat:transport',

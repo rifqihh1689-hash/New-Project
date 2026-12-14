@@ -8,7 +8,7 @@ export interface Env {
   DEXIE_DB_URL: string
   DEXIE_CLIENT_ID: string
   DEXIE_CLIENT_SECRET: string
-  /** Email akun Nanjak di Dexie Cloud (pemilik data). */
+  /** Email akun Levelo di Dexie Cloud (pemilik data). */
   OWNER_EMAIL: string
   /** Rahasia di URL connector: https://…/mcp/<CONNECTOR_KEY>. Minimal 24 karakter. */
   CONNECTOR_KEY: string

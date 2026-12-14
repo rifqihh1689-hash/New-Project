@@ -79,7 +79,7 @@ export function formatIn(minutes: number): string {
   return r ? `${h} j ${r} mnt` : `${h} j`
 }
 
-/** Akhir hari Nanjak: 03.00 besok, dalam menit urutan (`slotOrder`). */
+/** Akhir hari Levelo: 03.00 besok, dalam menit urutan (`slotOrder`). */
 export const DAY_END = 27 * 60
 
 const sortSlots = (slots: RitmeSlot[]) => [...slots].sort((a, b) => slotOrder(a.time) - slotOrder(b.time))

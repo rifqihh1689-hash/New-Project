@@ -7,7 +7,7 @@ export const VAPID_PUBLIC_KEY = 'BED3eUJNLMZZcGRUwYrLjQ37tJq6NpgfkC8MwmUxEyo8SmV
 
 export type PushSupport = 'ok' | 'install' | 'unsupported'
 
-/** iPhone/iPad hanya mendukung notifikasi web bila Nanjak dibuka dari Layar Utama. */
+/** iPhone/iPad hanya mendukung notifikasi web bila Levelo dibuka dari Layar Utama. */
 export function pushSupport(): PushSupport {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return 'unsupported'
   if (isIOS() && !isStandalone()) return 'install'
@@ -21,7 +21,7 @@ const keyBytes = (b64: string) => {
 
 const deviceLabel = () => (isIOS() ? 'iPhone/iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Komputer')
 
-/** Langganan perangkat ini, bila ada dan masih tercatat di Nanjak. */
+/** Langganan perangkat ini, bila ada dan masih tercatat di Levelo. */
 export async function currentSubscription(): Promise<PushSubscription | null> {
   if (pushSupport() !== 'ok') return null
   const reg = await navigator.serviceWorker.getRegistration()

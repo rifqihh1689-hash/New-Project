@@ -45,7 +45,7 @@ export function ReminderSettings() {
       </p>
       {support === 'install' && (
         <p className="mt-3 text-[13px] text-muted">
-          Di iPhone/iPad, pengingat hanya bisa dari Nanjak yang dibuka lewat <b className="text-text">Layar Utama</b>: Safari → Bagikan →
+          Di iPhone/iPad, pengingat hanya bisa dari Levelo yang dibuka lewat <b className="text-text">Layar Utama</b>: Safari → Bagikan →
           Tambah ke Layar Utama, lalu buka dari ikon itu dan aktifkan di sini.
         </p>
       )}

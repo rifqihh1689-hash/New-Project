@@ -1,5 +1,5 @@
 /**
- * Alat (tools) connector Nanjak untuk Claude. Semua perhitungan memakai kode domain app yang sama
+ * Alat (tools) connector Levelo untuk Claude. Semua perhitungan memakai kode domain app yang sama
  * (src/domain, src/db/defaults), jadi XP, level, resep latihan, dan pratinjau usulan identik dengan app.
  * Hanya `propose` yang menulis, dan itu pun ke tabel `proposals` (disetujui pengguna di app).
  */
@@ -165,9 +165,9 @@ async function loadEditRefs(store: Store): Promise<EditRefs> {
 
 const getOverview: ToolDef = {
   name: 'get_overview',
-  title: 'Ringkasan Nanjak',
+  title: 'Ringkasan Levelo',
   description:
-    "Konteks pengguna saat ini: tanggal hari Nanjak (WIB, berganti 03.00), tipe hari ini, fase hidup, stase berjalan & berikutnya, level/XP/streak, peran, habit aktif, mutaba'ah, Main Quest aktif, aturan XP, kuota & tarif tentir, setelan makan, target latihan, dana jembatan, uang (kategori, utang & sisanya, tabungan), jumlah usulan menunggu. Panggil ini dulu sebelum alat lain.",
+    "Konteks pengguna saat ini: tanggal hari Levelo (WIB, berganti 03.00), tipe hari ini, fase hidup, stase berjalan & berikutnya, level/XP/streak, peran, habit aktif, mutaba'ah, Main Quest aktif, aturan XP, kuota & tarif tentir, setelan makan, target latihan, dana jembatan, uang (kategori, utang & sisanya, tabungan), jumlah usulan menunggu. Panggil ini dulu sebelum alat lain.",
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   readOnly: true,
   async run(_args, { store, now }) {
@@ -401,7 +401,7 @@ const listRecords: ToolDef = {
   name: 'list_records',
   title: 'Data mentah',
   description:
-    'Baris mentah satu tabel Nanjak, bisa disaring tanggal (untuk tabel bertanggal). Tabel: ' +
+    'Baris mentah satu tabel Levelo, bisa disaring tanggal (untuk tabel bertanggal). Tabel: ' +
     Object.keys(TABLES).join(', ') +
     ". Catatan: peran, habit, mutaba'ah, fase, gerakan, dan menu bawaan hidup di kode; di sini hanya yang pernah diubah/ditambah (pakai get_overview untuk daftar lengkap).",
   inputSchema: {
@@ -608,7 +608,7 @@ const getSchedule: ToolDef = {
 const propose: ToolDef = {
   name: 'propose',
   title: 'Kirim usulan',
-  description: `Kirim usulan ke Nanjak: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), kartu ulasan UKMPPD, dan katalog buku Perpustakaan (jenis "buku"). Juga mengubah atau menghapus data yang sudah ada: agenda, tugas, sesi latihan terjadwal, jaga, kartu, catatan, transaksi, sesi tentir, dan habit (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui (item hapus tidak dicentang otomatis); ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
+  description: `Kirim usulan ke Levelo: jadwal, tugas, habit, menu, dan juga keuangan (pemasukan, pengeluaran, utang baru, cicilan utang, setoran/penarikan tabungan), kartu ulasan UKMPPD, dan katalog buku Perpustakaan (jenis "buku"). Juga mengubah atau menghapus data yang sudah ada: agenda, tugas, sesi latihan terjadwal, jaga, kartu, catatan, transaksi, sesi tentir, dan habit (jenis "ubah"/"hapus", pakai id dari get_schedule atau list_records). TIDAK langsung ditulis: masuk halaman Usulan dan pengguna memilih item mana yang disetujui (item hapus tidak dicentang otomatis); ubah/hapus bisa diurungkan pengguna. Hapus hanya yang diminta pengguna. Satu usulan = satu topik (mis. "Pengeluaran minggu ini"). Tanggal YYYY-MM-DD, jam HH.MM. Dilarang menulis identitas pasien (nama, No. RM, tanggal lahir); item seperti itu ditolak. Untuk cicilan/setoran, nama utang/tabungan harus sama dengan yang ada (lihat "uang" di get_overview). Untuk sesi latihan, cek get_schedule dulu supaya tidak jatuh di hari jaga/pasca-jaga atau menabrak tentir & agenda.
 
 Format item:
 ${IMPORT_ITEM_GUIDE}
@@ -679,10 +679,10 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
     }
     await store.put('proposals', [proposal as unknown as Record<string, unknown>])
     if (auto)
-      return `Catatan harian "${summary}" terkirim dan langsung tercatat begitu Nanjak dibuka/sinkron (bisa diurungkan di Beranda):\n${rows
+      return `Catatan harian "${summary}" terkirim dan langsung tercatat begitu Levelo dibuka/sinkron (bisa diurungkan di Beranda):\n${rows
         .map((r) => `- ${describeItem(r.item!, roleName, categoryName)}`)
         .join('\n')}`
-    return `Usulan "${summary}" tersimpan (${rows.length} item). Minta pengguna membuka Nanjak → Usulan untuk menyetujui:\n${rows
+    return `Usulan "${summary}" tersimpan (${rows.length} item). Minta pengguna membuka Levelo → Usulan untuk menyetujui:\n${rows
       .map((r) => `- ${itemLabel(r.item!)}: ${describeItem(r.item!, roleName, categoryName)}`)
       .join('\n')}`
   },
@@ -690,8 +690,8 @@ Pakai id peran tanpa "#role:" (mis. "ukmppd", "orto", "koas", "tentir", "pulih",
 
 export const TOOLS: ToolDef[] = [getOverview, getSummary, listRecords, getTrainingPlan, getSchedule, propose]
 
-export const INSTRUCTIONS = `Nanjak adalah app pengatur hidup pribadi seorang koas FK (koas → UKMPPD → PPDS Ortopedi). Data milik pengguna; kamu hanya membaca, dan semua perubahan lewat alat "propose" yang masuk ke halaman Usulan untuk disetujui.
-- Hari Nanjak memakai WIB dan berganti pukul 03.00. Tipe hari: stase, jaga, pasca (pasca-jaga: hanya pemulihan), libur.
+export const INSTRUCTIONS = `Levelo adalah app pengatur hidup pribadi seorang koas FK (koas → UKMPPD → PPDS Ortopedi). Data milik pengguna; kamu hanya membaca, dan semua perubahan lewat alat "propose" yang masuk ke halaman Usulan untuk disetujui.
+- Hari Levelo memakai WIB dan berganti pukul 03.00. Tipe hari: stase, jaga, pasca (pasca-jaga: hanya pemulihan), libur.
 - XP ala MBAPPE OS: Σ XP selesai (maks. 100) × pengali tidur 24 jam; lolos bila ≥ 60% isi hari selesai; jaga/pasca tidak memutus streak. Mutaba'ah tanpa skor.
 - Prinsip: hadiah untuk pemulihan, bukan volume; maksimal 3 Main Quest aktif; kuota sampingan (tentir dll.) 9–15 jam/minggu.
 - Catatan uang dari percakapan ("tadi beli buku 150rb", "dapat kiriman 1,5jt", "bayar utang kakak 500rb", "nabung 1jt ke dana jembatan") dikirim lewat propose sebagai pemasukan/pengeluaran/cicilan/setoran, juga utang baru. Nama utang & tabungan ada di get_overview → uang.

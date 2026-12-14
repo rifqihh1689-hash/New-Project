@@ -250,7 +250,7 @@ export function PerpustakaanPage() {
           </h2>
           <p className="text-[13px] text-muted">
             Tambah satu per satu, atau minta Claude mengimpor katalog folder Drive (judul, sistem, stase, jenis, tautan) lewat connector
-            Nanjak; hasilnya masuk ke Usulan dulu.
+            Levelo; hasilnya masuk ke Usulan dulu.
           </p>
         </section>
       )}

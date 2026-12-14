@@ -24,7 +24,7 @@ export function MbappeCard({ data, onDone }: { data: Record<string, unknown>; on
     try {
       const r = await applyMbappe(plan)
       toast({
-        message: `MBAPPE OS diimpor: ${r.days} hari, ${r.habits} habit, ${r.habitLogs} centang habit, ${r.mutabaahLogs} centang mutaba'ah, ${r.reviews} Muhasabah.${r.daysSkipped ? ` ${r.daysSkipped} hari sudah ada di Nanjak, tidak ditimpa.` : ''}`,
+        message: `MBAPPE OS diimpor: ${r.days} hari, ${r.habits} habit, ${r.habitLogs} centang habit, ${r.mutabaahLogs} centang mutaba'ah, ${r.reviews} Muhasabah.${r.daysSkipped ? ` ${r.daysSkipped} hari sudah ada di Levelo, tidak ditimpa.` : ''}`,
         duration: 8000,
       })
       onDone()
@@ -53,12 +53,12 @@ export function MbappeCard({ data, onDone }: { data: Record<string, unknown>; on
         {row('Utang & dana jembatan', plan.debts.length + plan.savings.length)}
       </ul>
       <ul className="mt-3 grid gap-1 text-xs text-muted">
-        <li>Tanggal, habit, dan Muhasabah yang sudah ada di Nanjak tidak ditimpa; impor aman diulang.</li>
-        <li>Tidur, jam kerja, pra-jaga, dan pasca-jaga digabung ke habit bawaan Nanjak; "Tahajjud" ke "Qiyamul lail".</li>
+        <li>Tanggal, habit, dan Muhasabah yang sudah ada di Levelo tidak ditimpa; impor aman diulang.</li>
+        <li>Tidur, jam kerja, pra-jaga, dan pasca-jaga digabung ke habit bawaan Levelo; "Tahajjud" ke "Qiyamul lail".</li>
         {s.weeklyQuests.length > 0 && (
           <li>Quest mingguan jadi habit mingguan (1× per minggu, di luar syarat lolos): {s.weeklyQuests.join(', ')}.</li>
         )}
-        {s.notImported.length > 0 && <li>Belum ada tempatnya di Nanjak, jadi belum diimpor: {s.notImported.join(', ')}.</li>}
+        {s.notImported.length > 0 && <li>Belum ada tempatnya di Levelo, jadi belum diimpor: {s.notImported.join(', ')}.</li>}
         {s.skippedSample > 0 && <li>{s.skippedSample} data contoh MBAPPE OS dilewati.</li>}
         {s.notesDropped > 0 && <li className="text-danger">{s.notesDropped} catatan berisi pola identitas pasien tidak diimpor.</li>}
       </ul>

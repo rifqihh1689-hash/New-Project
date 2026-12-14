@@ -19,7 +19,7 @@ describe('layar masuk', () => {
       fields: { email: { type: 'text', placeholder: 'you@x.com' } },
     } as DXCUserInteraction
     render(<LoginView interaction={i} />)
-    expect(screen.getByRole('heading', { name: 'Masuk ke Nanjak' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Masuk ke Levelo' })).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Kirim kode' })
     expect(button).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Email'), '  rifqi@gmail.com ')
