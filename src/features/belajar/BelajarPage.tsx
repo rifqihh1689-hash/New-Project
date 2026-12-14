@@ -24,7 +24,7 @@ const tone = (a: number | null) => (a == null ? 'var(--track)' : a >= 0.75 ? 'va
 function Tiles({ data }: { data: BelajarData }) {
   const { week, countdown: c, target } = data
   return (
-    <section className="mt-3 grid gap-3 sm:grid-cols-3">
+    <section className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div className="card">
         <div className="text-xs text-muted">Soal minggu ini</div>
         <div className="mt-1 text-[22px] font-semibold tabular-nums">
@@ -406,7 +406,7 @@ export function BelajarPage() {
       {tab === 'soal' && data && (
         <>
           <Tiles data={data} />
-          <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+          <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
             <Systems data={data} />
             <div className="grid gap-3">
               <Target data={data} />

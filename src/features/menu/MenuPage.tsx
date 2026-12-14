@@ -49,7 +49,7 @@ function Settings({ data }: { data: MenuPageData }) {
   return (
     <section className="card">
       <h2 className="card-title">Setelan makan</h2>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <label className="text-xs text-muted">
           Berat badan (kg)
           <input
@@ -319,7 +319,7 @@ function Shopping({ data, today }: { data: MenuPageData; today: string }) {
         Daftar belanja <span className="text-[13px] font-medium text-faint">dari menu masak minggu ini</span>
       </h2>
       {!data.shopping.length && <p className="text-[13px] text-muted">Belum ada menu masak minggu ini. Tambahkan saran di bawah.</p>}
-      <ul className="grid gap-x-6 gap-y-1 text-[13.5px] sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-1 text-[13.5px] sm:grid-cols-2">
         {data.shopping.map((i) => {
           const extra = extraKeys.has(`${i.name}|${i.unit}`) ? extras.find((x) => x.name === i.name && x.unit === i.unit) : undefined
           return (
@@ -405,7 +405,7 @@ function Library({ data }: { data: MenuPageData }) {
           <Plus size={15} aria-hidden="true" /> Menu baru
         </button>
       </h2>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {groups.map((g) => (
           <div key={g.label}>
             <div className="mb-1 text-xs font-medium tracking-wide text-faint uppercase">{g.label}</div>

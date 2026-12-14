@@ -296,7 +296,7 @@ export function UangPage() {
       {data && (
         <>
           <Tiles data={data} />
-          <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+          <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
             <div className="grid gap-3">
               <Transactions data={data} onEdit={setEditing} onAdd={() => setEditing({ date: thisMonth ? today : `${month}-01` })} />
               <Breakdown data={data} />

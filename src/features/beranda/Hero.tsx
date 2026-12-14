@@ -81,7 +81,7 @@ export function Hero({ data }: { data: BerandaData }) {
         className="pointer-events-none absolute -top-36 -right-32 size-96 opacity-30 transition-opacity duration-700"
         style={{ background: `radial-gradient(closest-side, ${tint}, transparent)` }}
       />
-      <div className="relative grid gap-4 lg:grid-cols-[1fr_minmax(300px,380px)] lg:items-end lg:gap-8">
+      <div className="relative grid grid-cols-1 gap-4 lg:grid-cols-[1fr_minmax(300px,380px)] lg:items-end lg:gap-8">
         <div className="min-w-0">
           <div className="flex flex-wrap gap-x-1.5 text-[11.5px] font-medium tracking-[0.07em] text-muted uppercase">
             {eyebrow.map((part, i) => (

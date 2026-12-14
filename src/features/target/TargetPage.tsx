@@ -498,7 +498,7 @@ export function TargetPage() {
       <PageTop title="Target & PPDS" />
       <h1 className="mt-4 text-[26px] font-semibold tracking-tight md:hidden">Target & PPDS</h1>
       {quests && docs && roles && (
-        <div className="stagger mt-3 grid items-start gap-3 md:mt-[26px] lg:grid-cols-2">
+        <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 md:mt-[26px] lg:grid-cols-2">
           <Quests quests={quests} roles={roles} />
           <Docs docs={docs} today={today} />
         </div>

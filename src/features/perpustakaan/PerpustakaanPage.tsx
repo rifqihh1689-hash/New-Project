@@ -260,7 +260,7 @@ export function PerpustakaanPage() {
       <p className="mt-3 text-xs text-faint" aria-live="polite">
         {books.length ? `${shown.length}${filtered ? ` dari ${books.length}` : ''} buku` : ''}
       </p>
-      <div className="mt-1 grid items-start gap-3 lg:grid-cols-2">
+      <div className="mt-1 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
         {groups.map((g) => (
           <details key={g.name} className="card group" open={groups.length === 1 || !!query || groups.length <= 3}>
             <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">

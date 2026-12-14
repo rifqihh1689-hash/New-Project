@@ -305,7 +305,7 @@ export function KalenderPage() {
         </button>
       </section>
       {data && (
-        <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-[1.3fr_1fr]">
+        <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-[1.3fr_1fr]">
           <section className="card">
             {jagaMode && (
               <div className="mb-3 rounded-xl bg-surface-2 px-3 py-2.5 text-[13px] text-muted">

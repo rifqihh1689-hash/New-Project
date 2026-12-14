@@ -305,7 +305,7 @@ export function UsulanPage() {
         diurungkan dari Riwayat. Item yang mirip identitas pasien tidak pernah ditulis.
       </p>
       {list && roles && money && records && (
-        <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+        <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
           {pending.length > 1 && (
             <div className="flex items-center gap-2 lg:col-span-2">
               <span className="flex-1 text-[13px] text-muted">{pending.length} usulan menunggu</span>
