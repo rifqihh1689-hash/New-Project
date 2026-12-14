@@ -17,7 +17,7 @@ function copyFor(i: DXCUserInteraction): Copy {
   switch (i.type) {
     case 'email':
       return {
-        title: 'Masuk ke Qawwam',
+        title: 'Masuk ke Nanjak',
         intro: 'Masukkan email. Kode masuk dikirim ke email itu. Cukup sekali per perangkat, setelah itu tetap jalan offline.',
         submit: 'Kirim kode',
         cancel: 'Batal',
@@ -115,7 +115,7 @@ export function LoginView({ interaction }: { interaction: DXCUserInteraction }) 
   )
 }
 
-/** Layar masuk Qawwam (menggantikan dialog bawaan Dexie Cloud yang berbahasa Inggris). */
+/** Layar masuk Nanjak (menggantikan dialog bawaan Dexie Cloud yang berbahasa Inggris). */
 export function LoginDialog() {
   const interaction = useObservable(db.cloud.userInteraction)
   if (!CLOUD_URL || !interaction) return null

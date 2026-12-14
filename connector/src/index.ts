@@ -1,5 +1,5 @@
 /**
- * Connector Qawwam untuk Claude (Cloudflare Worker).
+ * Connector Nanjak untuk Claude (Cloudflare Worker).
  * Endpoint MCP: POST https://<worker>/mcp/<CONNECTOR_KEY>. URL itu sendiri adalah kunci aksesnya,
  * jadi simpan seperti kata sandi; ganti CONNECTOR_KEY untuk mencabut akses.
  */
@@ -52,7 +52,7 @@ export default {
 
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
-    if (url.pathname === '/' || url.pathname === '') return new Response('Qawwam connector. Endpoint MCP ada di /mcp/<kunci>.\n')
+    if (url.pathname === '/' || url.pathname === '') return new Response('Nanjak connector. Endpoint MCP ada di /mcp/<kunci>.\n')
     const match = /^\/mcp\/([^/]+)\/?$/.exec(url.pathname)
     const problem = configProblem(env)
     if (!match || problem || !sameKey(decodeURIComponent(match[1]), env.CONNECTOR_KEY)) {

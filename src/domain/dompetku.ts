@@ -1,5 +1,5 @@
 /**
- * Backup Dompetku (`{"app":"dompetku","data":{...}}`) → data modul Uang Qawwam.
+ * Backup Dompetku (`{"app":"dompetku","data":{...}}`) → data modul Uang Nanjak.
  * Kategori bawaan dipetakan ke padanannya; ID transaksi dipertahankan supaya impor aman diulang.
  */
 import type { Budget, Category, RecurringRule, Transaction } from '../types'

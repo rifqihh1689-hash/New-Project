@@ -194,7 +194,7 @@ const isHard = (t: RunType | undefined) => t === 'kualitas' || t === 'tes'
 export function planWeek(input: PlanInput): PlanResult {
   const { today, days, split, settings } = input
   const now = input.now ?? 0
-  // Sebelum 03.00 masih "hari ini" bagi Qawwam: tidak ada lagi jam latihan tersisa.
+  // Sebelum 03.00 masih "hari ini" bagi Nanjak: tidak ada lagi jam latihan tersisa.
   const clock = input.nowMinutes
   const notBefore = clock == null ? 0 : (clock < 180 ? clock + 1440 : clock) + 15
   const skipped: string[] = []

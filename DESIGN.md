@@ -1,4 +1,4 @@
-# Qawwam — Desain (v2)
+# Nanjak — Desain (v2)
 
 Satu app untuk mengatur hidup selama perjalanan **koas → UKMPPD → PPDS Ortopedi**.
 Menggabungkan **MBAPPE OS** (`levelup`) dan **Dompetku** (`dompetku`) menjadi satu tempat yang tersinkron di HP, iPad, dan laptop, dan bisa dibaca serta diisi lewat Claude.
@@ -7,13 +7,13 @@ Status: Fase 1 berjalan dan sudah online (GitHub Pages + sinkron Dexie Cloud). R
 
 ## Nama
 
-**Qawwam** (قَوَّام): yang terus-menerus tegak dan teguh menjalankan sesuatu. Dipakai di QS An-Nisa 4:135 dan Al-Ma'idah 5:8 (*kūnū qawwāmīn*).
-Akarnya (q-w-m) sama dengan **qiyam** (qiyamul lail, awal harimu) dan **istiqamah** (konsisten).
+**Nanjak** (dulu Qawwam): "nanjak" = mendaki, naik pelan tapi pasti, dari koas ke UKMPPD ke PPDS. Nama diganti karena yang lama terasa terlalu berat. Pengenal teknis lama (nama database, kunci penyimpanan, nama connector) sengaja tidak diubah supaya data dan sinkron tetap utuh.
+Arti nama lama (قَوَّام, "yang tegak menjalankan sesuatu", QS An-Nisa 4:135): akarnya (q-w-m) sama dengan **qiyam** (qiyamul lail, awal harimu) dan **istiqamah** (konsisten).
 Kerabatnya, **qawāmā** di QS Al-Furqan 25:67, berarti pertengahan dalam membelanjakan harta: semboyan untuk modul Uang.
 
 Fitur review mingguan dan bulanan bernama **Muhasabah**.
 
-**Logo:** cincin krem di ubin hijau tua dengan titik emas. Cincin = siklus satu hari (hari Qawwam berganti 03.00), titik = "sekarang", sekaligus membentuk ekor huruf Q. Sumbernya `public/favicon.svg` (ikon PWA/iPhone dibuat dari situ) dan `BrandMark` di app.
+**Logo:** cincin krem di ubin hijau tua dengan titik emas. Cincin = siklus satu hari (hari Nanjak berganti 03.00), titik = "sekarang", sekaligus membentuk ekor huruf Q. Sumbernya `public/favicon.svg` (ikon PWA/iPhone dibuat dari situ) dan `BrandMark` di app.
 
 ## Konteks pengguna
 
@@ -28,7 +28,7 @@ Fitur review mingguan dan bulanan bernama **Muhasabah**.
 
 Dibawa dari MBAPPE OS, ditambah aturan baru untuk sinkron dan Claude.
 
-| Prinsip | Artinya di Qawwam |
+| Prinsip | Artinya di Nanjak |
 |---|---|
 | Wajib kecil, dalam opsional | Isian wajib ≤ 1 menit sehari (cukup supaya data valid dan streak aman). Perencanaan, statistik, game, dan Muhasabah boleh selama yang kamu mau. |
 | Tenang tapi hidup | Tampilan tenang, gamifikasi penuh tapi berbasis bukti (lihat Sistem game). Notifikasi lembut, maksimal 2 per hari, tidak ada di hari pasca-jaga. |
@@ -139,8 +139,8 @@ Tentir+ (tab Sesi · Murid · Slot · Materi):
 
 Sumber jadwal beragam: Google Sheets, screenshot, PDF dari RS, catatan program latihan. Dua jalur, hasil akhirnya sama (pratinjau → setujui):
 
-1. **Teks terstruktur di app** (Setelan › Impor): tempel sel dari Google Sheets (TSV), CSV, atau JSON Qawwam. Pratinjau per baris, baris bermasalah dan pola identitas pasien ditandai, lalu impor.
-2. **Lewat Claude** untuk screenshot, PDF, dan catatan bebas. Sebelum connector ada: tombol "Salin perintah untuk Claude" berisi format JSON Qawwam; Claude membalas JSON, hasilnya ditempel di Impor. Setelah connector ada: Claude memanggil `propose`, hasilnya masuk Usulan.
+1. **Teks terstruktur di app** (Setelan › Impor): tempel sel dari Google Sheets (TSV), CSV, atau JSON Nanjak. Pratinjau per baris, baris bermasalah dan pola identitas pasien ditandai, lalu impor.
+2. **Lewat Claude** untuk screenshot, PDF, dan catatan bebas. Sebelum connector ada: tombol "Salin perintah untuk Claude" berisi format JSON Nanjak; Claude membalas JSON, hasilnya ditempel di Impor. Setelah connector ada: Claude memanggil `propose`, hasilnya masuk Usulan.
 
 | Jenis | Masuk ke | Kolom |
 |---|---|---|
@@ -201,14 +201,14 @@ Berbasis bukti: game fiction dan interaksi sosial memperbesar efek pada perilaku
 ## Arsitektur
 
 ```
-HP / iPad / laptop  ⇄  Dexie Cloud  ⇄  Connector Qawwam (MCP)  ⇄  Claude (Project "Qawwam" + memori)
+HP / iPad / laptop  ⇄  Dexie Cloud  ⇄  Connector Nanjak (MCP)  ⇄  Claude (Project "Nanjak" + memori)
  (PWA, offline-first)     (sinkron)      (Cloudflare Worker)
 ```
 
 - **App:** React + TypeScript + Vite + Tailwind, IndexedDB lewat Dexie. Sama dengan Dompetku. PWA, bisa dipasang di layar utama, jalan tanpa internet. Hosting GitHub Pages (deploy otomatis dari `main`).
 - **Sinkron:** Dexie Cloud. Paket gratis: 3 pengguna produksi, 100 MB. Login email + kode, wajib sekali per perangkat lalu tetap jalan offline. URL database disimpan sebagai variabel repo `DEXIE_CLOUD_URL` (bukan rahasia); kunci klien tidak pernah masuk repo. Foto dan screenshot tidak ikut sinkron (atau dikompres) supaya muat di 100 MB.
 - **Connector:** remote MCP server di Cloudflare Workers, dipasang sebagai custom connector di akun Claude Pro. Membaca dan menulis data lewat Dexie Cloud REST API (`/all/...`, token `client_credentials`). Login connector pakai OAuth. Worker yang sama mengirim web push terjadwal.
-- **Claude:** Project "Qawwam" berisi instruksi dan konteks hidup. Memori Claude menyimpan konteks, connector memberi data terbaru.
+- **Claude:** Project "Nanjak" berisi instruksi dan konteks hidup. Memori Claude menyimpan konteks, connector memberi data terbaru.
 - **Opsional nanti:** tombol Claude di dalam app (butuh API key, bayar per pakai, perkiraan US$1–3 per bulan).
 
 Catatan: aplikasi buatan sendiri tidak boleh memakai login atau kuota langganan Claude Pro. Karena itu Claude "datang" ke data lewat connector, bukan app yang memanggil akun Claude.
@@ -260,7 +260,7 @@ Semua kunci primer berupa string yang dibuat otomatis oleh app (syarat Dexie Clo
 - **Hari libur:** susun menu minggu ini, belanja, masak lauk beberapa hari.
 - **Minggu malam — Muhasabah mingguan (15–30 menit):** di app atau lewat Claude. Hasil: 3 prioritas minggu depan (tampil di Beranda).
 - **Awal bulan — Muhasabah bulanan:** lewat Claude. Tren tidur vs jaga, progres UKMPPD, proyeksi utang dan tabungan.
-  - **Laporan dampak (N-of-1):** bandingkan periode sebelum (data MBAPPE OS) dan sesudah Qawwam untuk 3 indikator utama: % tugas inti selesai per minggu, soal UKMPPD per minggu + akurasi tryout, rata-rata tidur 24 jam. Laporkan effect size + 95% CI dan tren (interrupted time series) dengan kovariat bobot stase dan jumlah jaga, bukan sekadar p-value. Butuh ±3–6 bulan data per periode supaya efek sedang bisa terdeteksi. Angka mingguan yang dibutuhkan sudah disimpan di tiap Muhasabah.
+  - **Laporan dampak (N-of-1):** bandingkan periode sebelum (data MBAPPE OS) dan sesudah Nanjak untuk 3 indikator utama: % tugas inti selesai per minggu, soal UKMPPD per minggu + akurasi tryout, rata-rata tidur 24 jam. Laporkan effect size + 95% CI dan tren (interrupted time series) dengan kovariat bobot stase dan jumlah jaga, bukan sekadar p-value. Butuh ±3–6 bulan data per periode supaya efek sedang bisa terdeteksi. Angka mingguan yang dibutuhkan sudah disimpan di tiap Muhasabah.
 - **Desain berbasis bukti:** rencana di "Ritme hari ini" ditulis dalam format jika–maka ("jika pulang stase, maka qailulah 60 menit"); progres dicatat dan bisa dibagikan ke orang yang dipercaya; gamifikasi dirancang untuk rasa mampu, kebebasan memilih, dan keterhubungan.
 
 ## Saat fase hidup berganti

@@ -5,7 +5,7 @@ import { addDays, diffDays, weekStart } from './time'
 const kgText = (n: number) => `${formatNumber(n, 2)} kg`
 
 /**
- * Algoritma latihan Qawwam.
+ * Algoritma latihan Nanjak.
  *
  * Beban — double progression dengan autoregulasi:
  *  - Tiap gerakan punya rentang repetisi (mis. 3 set × 5–8).

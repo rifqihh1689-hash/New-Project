@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dayKey, wibMinutes } from '../domain/time'
 
-/** Tanggal Qawwam hari ini (WIB, ganti pukul 03.00), diperbarui otomatis. */
+/** Tanggal Nanjak hari ini (WIB, ganti pukul 03.00), diperbarui otomatis. */
 export function useToday(): string {
   const [today, setToday] = useState(() => dayKey())
   useEffect(() => {

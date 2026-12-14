@@ -48,7 +48,7 @@ export function Sidebar({ active, counts, collapsed: rail, onToggle }: Props) {
     >
       {rail ? (
         <div className="mb-3 grid justify-items-center gap-2">
-          <a href={routeHref('beranda')} aria-label="Qawwam, ke Beranda" title="Qawwam">
+          <a href={routeHref('beranda')} aria-label="Nanjak, ke Beranda" title="Nanjak">
             <BrandMark size={30} />
           </a>
           {toggle}

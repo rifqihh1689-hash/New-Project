@@ -393,7 +393,7 @@ function MessageBody({ initials, data, today }: { initials: string; data: Tentir
           </div>
         )
       })}
-      <p className="text-xs text-faint">Nomor murid tidak disimpan di Qawwam; tombol WhatsApp membuka pilihan kontak.</p>
+      <p className="text-xs text-faint">Nomor murid tidak disimpan di Nanjak; tombol WhatsApp membuka pilihan kontak.</p>
     </div>
   )
 }

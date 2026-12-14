@@ -141,7 +141,7 @@ export function ImportPage() {
           <div className="mt-3 rounded-xl bg-surface-2 p-3.5">
             <div className="font-medium">Data lama MBAPPE OS & Dompetku</div>
             <p className="mt-1 text-[13px] text-muted">
-              Di MBAPPE OS maupun Dompetku: Setelan → Export JSON. Lalu pilih filenya / tempel di kotak bawah; Qawwam mengenali keduanya
+              Di MBAPPE OS maupun Dompetku: Setelan → Export JSON. Lalu pilih filenya / tempel di kotak bawah; Nanjak mengenali keduanya
               otomatis.
             </p>
           </div>

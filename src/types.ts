@@ -1,5 +1,5 @@
 /**
- * Model data Qawwam (lihat DESIGN.md › Model data).
+ * Model data Nanjak (lihat DESIGN.md › Model data).
  *
  * Aturan kunci primer (siap Dexie Cloud):
  * - Semua kunci berupa string yang dibuat otomatis oleh aplikasi, tidak pernah diketik pengguna.

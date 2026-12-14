@@ -26,8 +26,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'favicon-64x64.png', 'apple-touch-icon-180x180.png'],
       manifest: {
         id: base,
-        name: 'Qawwam',
-        short_name: 'Qawwam',
+        name: 'Nanjak',
+        short_name: 'Nanjak',
         description:
           'Pengatur hidup pribadi: hari, tugas per peran, tidur, mutaba’ah, tentir, dan uang. Bekerja offline, tersinkron antar perangkat.',
         lang: 'id',

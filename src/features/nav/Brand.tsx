@@ -1,7 +1,7 @@
 import { useId } from 'react'
 
 /**
- * Tanda Qawwam: cincin = siklus satu hari (berganti 03.00), titik emas = "sekarang" sekaligus ekor huruf Q.
+ * Tanda Nanjak: cincin = siklus satu hari (berganti 03.00), titik emas = "sekarang" (warisan bentuk huruf Q dari nama lama).
  * Sama dengan ikon app (public/favicon.svg).
  */
 export function BrandMark({ size = 26, className = '' }: { size?: number; className?: string }) {
@@ -26,7 +26,7 @@ export function Brand({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2.5 font-serif tracking-[-0.01em] ${className}`}>
       <BrandMark />
-      Qawwam
+      Nanjak
     </div>
   )
 }

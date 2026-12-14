@@ -1,6 +1,6 @@
-# Connector Qawwam untuk Claude
+# Connector Nanjak untuk Claude
 
-Server MCP kecil (Cloudflare Worker, paket gratis) yang membuat Claude bisa **membaca** data Qawwam dari Dexie Cloud dan **mengirim usulan** ke halaman Usulan. Claude tidak bisa mengubah atau menghapus data langsung: ia hanya bisa _mengusulkan_ ubah/hapus agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, dan habit, dan setiap usulan kamu setujui dulu di app, item per item (ubah/hapus bisa diurungkan dari Riwayat).
+Server MCP kecil (Cloudflare Worker, paket gratis) yang membuat Claude bisa **membaca** data Nanjak dari Dexie Cloud dan **mengirim usulan** ke halaman Usulan. Claude tidak bisa mengubah atau menghapus data langsung: ia hanya bisa _mengusulkan_ ubah/hapus agenda, tugas, sesi latihan, jaga, kartu, catatan, transaksi, sesi tentir, dan habit, dan setiap usulan kamu setujui dulu di app, item per item (ubah/hapus bisa diurungkan dari Riwayat).
 
 ## Alat yang tersedia
 
@@ -40,7 +40,7 @@ Butuh: akun Cloudflare gratis, laptop dengan Node.js, dan file `dexie-cloud.key`
    npx wrangler secret put DEXIE_DB_URL         # https://xxxx.dexie.cloud (lihat .env.local)
    npx wrangler secret put DEXIE_CLIENT_ID
    npx wrangler secret put DEXIE_CLIENT_SECRET
-   npx wrangler secret put OWNER_EMAIL          # email akun Qawwam
+   npx wrangler secret put OWNER_EMAIL          # email akun Nanjak
    ```
 4. **Buat kunci URL acak** dan simpan:
    ```bash
@@ -52,8 +52,8 @@ Butuh: akun Cloudflare gratis, laptop dengan Node.js, dan file `dexie-cloud.key`
    npx wrangler deploy
    ```
    Hasilnya alamat seperti `https://qawwam-connector.<akunmu>.workers.dev`.
-6. **Tambahkan ke Claude:** claude.ai → Settings → Connectors → _Add custom connector_. Nama: `Qawwam`. URL: `https://qawwam-connector.<akunmu>.workers.dev/mcp/<CONNECTOR_KEY>`. Biarkan OAuth kosong. Connector yang ditambahkan di claude.ai ikut tersedia di app Claude iPhone/iPad.
-7. **Coba:** di chat baru, aktifkan connector Qawwam lalu minta "Ringkas mingguku dari Qawwam" atau "Usulkan tugas belajar UKMPPD untuk 3 hari ke depan sesuai jadwal jagaku". Usulan muncul di Qawwam → **Usulan** (dan pemberitahuan di Beranda).
+6. **Tambahkan ke Claude:** claude.ai → Settings → Connectors → _Add custom connector_. Nama: `Nanjak`. URL: `https://qawwam-connector.<akunmu>.workers.dev/mcp/<CONNECTOR_KEY>`. Biarkan OAuth kosong. Connector yang ditambahkan di claude.ai ikut tersedia di app Claude iPhone/iPad.
+7. **Coba:** di chat baru, aktifkan connector Nanjak lalu minta "Ringkas mingguku dari Nanjak" atau "Usulkan tugas belajar UKMPPD untuk 3 hari ke depan sesuai jadwal jagaku". Usulan muncul di Nanjak → **Usulan** (dan pemberitahuan di Beranda).
 
 ## Pengembangan
 
