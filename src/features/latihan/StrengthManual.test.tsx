@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ToastProvider } from '../../components/Toast'
 import { db } from '../../db/db'
+import { loadWeekPlan } from '../../db/schedule'
 import { saveSplit } from '../../db/training'
 import { resetDatabase } from '../../test/db-utils'
 import type { StrengthEntry, Workout } from '../../types'
@@ -112,5 +113,28 @@ describe('rekap manual terisi dari rencana', () => {
     expect(bench).toMatchObject({ rir: 2, feel: 'pas', perSide: true })
     expect(bench.sets[0]).toMatchObject({ warmup: true })
     expect(bench.sets[1].warmup).toBeUndefined()
+  })
+
+  it('menyimpan rekap menandai sesi beban terjadwal hari itu selesai (tanpa mengubah jadwal)', async () => {
+    await db.plannedWorkouts.put({
+      id: `#plw:${TODAY}:beban`,
+      date: TODAY,
+      kind: 'beban',
+      day: 'Atas',
+      start: '16:00',
+      minutes: 60,
+      source: 'manual',
+    } as never)
+    await mount()
+    const before = await loadWeekPlan(TODAY, null)
+    expect(before.days.flatMap((d) => d.sessions).find((x) => x.p.date === TODAY)?.state).not.toBe('selesai')
+    fireEvent.click(screen.getByRole('button', { name: /Simpan sesi/ }))
+    expect(await screen.findByText(/sesi terjadwal 16:00 ditandai selesai/)).toBeTruthy()
+    const after = await loadWeekPlan(TODAY, null)
+    const s = after.days.flatMap((d) => d.sessions).find((x) => x.p.date === TODAY)!
+    expect(s.state).toBe('selesai')
+    expect(after.doneStrength).toBeGreaterThanOrEqual(1)
+    // Jadwalnya sendiri utuh.
+    expect(await db.plannedWorkouts.count()).toBe(1)
   })
 })

@@ -2,7 +2,7 @@ import { habitsForDay } from '../domain/xp'
 import { DEFAULT_TARGETS } from '../domain/training'
 import { createId, privateId } from '../lib/id'
 import { groupOf, type CatalogItem } from '../domain/exerciseCatalog'
-import type { Exercise, ISODate, StrengthEntry, TrainingSplit, TrainingTargets, Workout } from '../types'
+import type { Exercise, ISODate, PlannedWorkout, StrengthEntry, TrainingSplit, TrainingTargets, Workout } from '../types'
 import { assertNoPatientIdentity, setHabitDone } from './daily'
 import { db } from './db'
 import { bulkRemove, bulkRestore } from './bulk'
@@ -127,6 +127,14 @@ export interface SavedRecap {
   saved: SavedWorkout
   /** Gerakan baru yang dibuat bersama sesi ini (dihapus lagi saat diurungkan). */
   createdExerciseIds: string[]
+  /** Sesi beban terjadwal di tanggal itu; otomatis berstatus selesai (diturunkan dari adanya catatan, tak ada yang diubah). */
+  plannedDone: PlannedWorkout | null
+}
+
+/** Pesan toast sesudah rekap tersimpan. */
+export function recapMessage({ saved, plannedDone }: SavedRecap, moves?: number): string {
+  const n = moves != null ? ` (${moves} gerakan)` : ''
+  return `Sesi beban tersimpan${n}${saved.habit ? ` · habit "${saved.habit}" dicentang` : ''}${plannedDone ? ` · sesi terjadwal ${plannedDone.start} ditandai selesai` : ''}.`
 }
 
 /** Simpan sesi beban beserta gerakan baru yang dibuat dari pratinjau tempel catatan. */
@@ -146,7 +154,13 @@ export async function saveRecap(input: {
     run: null,
     note: (input.note ?? '').trim(),
   })
-  return { saved, createdExerciseIds: input.created.map((e) => e.id) }
+  const plannedDone =
+    (await db.plannedWorkouts
+      .where('date')
+      .equals(input.date)
+      .filter((p) => p.kind === 'beban')
+      .first()) ?? null
+  return { saved, createdExerciseIds: input.created.map((e) => e.id), plannedDone }
 }
 
 export async function undoRecap({ saved, createdExerciseIds }: SavedRecap): Promise<void> {

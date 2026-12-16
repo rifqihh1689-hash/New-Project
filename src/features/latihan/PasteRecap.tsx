@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { X } from 'lucide-react'
 import { useToast } from '../../components/toast-context'
-import { saveRecap, undoRecap } from '../../db/training'
+import { recapMessage, saveRecap, undoRecap } from '../../db/training'
 import { detectPatientIdentity } from '../../domain/phi'
 import { MUSCLE_LABELS } from '../../domain/exerciseCatalog'
 import { buildRecap, NEW_EXERCISE, previewFromParsed, rowProblem, type PreviewRow } from '../../domain/recap'
@@ -34,7 +34,7 @@ export function PasteRecap({ exercises, date, day, onClose }: { exercises: Exerc
       const { entries, created } = buildRecap(rows, exercises)
       const out = await saveRecap({ date, day, entries, created })
       toast({
-        message: `Sesi beban tersimpan (${entries.length} gerakan)${out.saved.habit ? ` · habit "${out.saved.habit}" dicentang` : ''}.`,
+        message: recapMessage(out, entries.length),
         action: { label: 'Urungkan', onClick: () => void undoRecap(out) },
       })
       onClose()

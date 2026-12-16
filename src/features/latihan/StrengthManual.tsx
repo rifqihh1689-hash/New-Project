@@ -1,7 +1,7 @@
 import { Check, ChevronDown, History, Minus, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useToast } from '../../components/toast-context'
-import { saveRecap, undoRecap } from '../../db/training'
+import { recapMessage, saveRecap, undoRecap } from '../../db/training'
 import { inDay } from '../../domain/exerciseCatalog'
 import { detectPatientIdentity } from '../../domain/phi'
 import {
@@ -115,7 +115,7 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
   const save = async () => {
     const out = await saveRecap({ date, day, note, entries, created: [] })
     toast({
-      message: `Sesi beban tersimpan${out.saved.habit ? ` · habit "${out.saved.habit}" dicentang` : ''}.`,
+      message: recapMessage(out),
       action: { label: 'Urungkan', onClick: () => void undoRecap(out) },
     })
     onClose()
