@@ -10,6 +10,9 @@ import { ensureWeekPlan } from './db/schedule'
 import { LoginDialog } from './features/auth/LoginDialog'
 import { BerandaPage } from './features/beranda/BerandaPage'
 import { CaptureSheet } from './features/capture/QuickCapture'
+import type { CaptureMode } from './features/capture/useQuickCapture'
+import { parseAksi, stripAksi, type Aksi } from './app/aksi'
+import { AksiCheckpoint } from './features/beranda/AksiAlamat'
 import { MobileTop } from './features/nav/MobileTop'
 import { MorePage } from './features/nav/MorePage'
 import { Sidebar } from './features/nav/Sidebar'
@@ -88,6 +91,8 @@ function Shell() {
   const route = useRoute()
   const today = useToday()
   const [capture, setCapture] = useState(false)
+  const [captureMode, setCaptureMode] = useState<CaptureMode>('tugas')
+  const [aksi, setAksi] = useState<Aksi | null>(() => parseAksi(location.search, location.hash))
   const [sidebarCollapsed, toggleSidebar] = useSidebar()
   const openTasks = useLiveQuery(
     () =>
@@ -98,6 +103,22 @@ function Shell() {
         .count(),
     [today],
   )
+
+  // Alamat aksi (?aksi=pulang|tentir|tidur|bangun|uang) dari Shortcuts iPhone: dibaca sekali lalu dibuang dari alamat.
+  useEffect(() => {
+    const read = () => {
+      const next = parseAksi(location.search, location.hash)
+      if (!next) return
+      history.replaceState(null, '', stripAksi(location.href))
+      if (next === 'uang') {
+        setCaptureMode('uang')
+        setCapture(true)
+      } else setAksi(next)
+    }
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
 
   // Hari yang lewat jendela isi mundur dibekukan saat app dibuka dan saat hari berganti.
   useEffect(() => applyMotion(), [])
@@ -151,8 +172,15 @@ function Shell() {
       </div>
       {/* Latar status bar iPhone: isi halaman yang digulir tidak lagi menumpuk di bawah jam & baterai. */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--safe-top)] bg-bg md:hidden" />
-      <TabBar active={route.name} onCapture={() => setCapture(true)} />
-      <CaptureSheet open={capture} onClose={() => setCapture(false)} />
+      <TabBar
+        active={route.name}
+        onCapture={() => {
+          setCaptureMode('tugas')
+          setCapture(true)
+        }}
+      />
+      <CaptureSheet key={captureMode} open={capture} onClose={() => setCapture(false)} initialMode={captureMode} />
+      {aksi && aksi !== 'uang' && <AksiCheckpoint aksi={aksi} today={today} onDone={() => setAksi(null)} />}
       <PwaUpdater />
       <LoginDialog />
     </div>

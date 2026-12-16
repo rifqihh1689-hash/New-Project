@@ -1,17 +1,7 @@
 import { Moon, Sunrise, Timer, X } from 'lucide-react'
-import { useState } from 'react'
-import { useClockMinutes } from '../../app/useToday'
-import { useToast } from '../../components/toast-context'
-import { markNow, markWake, undoMark } from '../../db/checkpoint'
-import { setMarks } from '../../db/daily'
-import { nearestSession } from '../../domain/checkpoint'
-import { formatHours, weekStart } from '../../domain/time'
-import type { DayMarks, TentirSession } from '../../types'
-import { SessionEditor } from '../tentir/SessionEditor'
-import { useTentirPage } from '../tentir/data'
-import { activePackage, packageUsage } from '../../domain/tentirPlus'
-import { AfterStaseSheet } from './AfterStaseSheet'
+import { formatHours } from '../../domain/time'
 import type { BerandaData } from './data'
+import { useCheckpoint } from './useCheckpoint'
 
 /**
  * Checkpoint harian: satu ketukan menyimpan jam nyata (WIB). Selesai stase menggeser qailulah & blok belajar
@@ -19,48 +9,9 @@ import type { BerandaData } from './data'
  * Tanpa habit, XP, atau tipe hari baru.
  */
 export function CheckpointCard({ data }: { data: BerandaData }) {
-  const toast = useToast()
-  const minutes = useClockMinutes()
-  const [plan, setPlan] = useState(false)
-  const [tentir, setTentir] = useState(false)
-  const [pick, setPick] = useState(0)
-  const marks: DayMarks = data.snap.day?.marks ?? {}
-  const type = data.scheduleInput.type
-  const todays = data.tentir.sessions.filter((s) => s.date === data.today)
-  const sorted = [...todays].sort((a, b) => (a.start ?? '99.99').localeCompare(b.start ?? '99.99'))
-  const chosen = sorted.length > 1 ? sorted[pick % sorted.length] : nearestSession(todays, minutes)
-  const yTidur = data.yesterday?.marks?.tidur
-  const canWake = !!yTidur && !marks.bangun && minutes >= 180 && minutes < 14 * 60
-  const canSleep = !marks.tidur && (minutes >= 17 * 60 || minutes < 180)
-
-  const clear = (key: keyof DayMarks) => void setMarks(data.today, { [key]: null })
-  const flash = (message: string, undo?: Parameters<typeof undoMark>[0]) =>
-    toast({ message, ...(undo ? { action: { label: 'Urungkan', onClick: () => void undoMark(undo) } } : {}) })
-
-  const finishStase = async () => {
-    const undo = await markNow(data.today, 'pulang')
-    flash('Pulang tercatat. Qailulah & blok belajar ikut bergeser.', undo)
-    setPlan(true)
-  }
-  const finishTentir = async () => {
-    if (!marks.tentirSelesai) await markNow(data.today, 'tentirSelesai')
-    setTentir(true)
-  }
-  const sleepNow = async () => {
-    const undo = await markNow(data.today, 'tidur')
-    flash('Jam tidur tercatat. Besok pagi ketuk "Bangun" untuk menghitung total tidur.', undo)
-  }
-  const wake = async () => {
-    const r = await markWake(data.today)
-    const msg =
-      r.hours == null
-        ? 'Jam bangun tercatat, tapi jam tidur kemarin tidak masuk akal. Isi manual di kartu Tidur.'
-        : r.applied
-          ? `Tidur malam ${formatHours(r.hours)} tercatat.`
-          : `Tidur malam sudah diisi (${formatHours(r.sleepNight ?? 0)}); hitungan dari jam: ${formatHours(r.hours)}, tidak menimpa.`
-    flash(msg, r.undo)
-  }
-
+  const c = useCheckpoint(data)
+  const { marks, type, todays, sorted, chosen, yTidur, canWake, canSleep, clear, setPlan, pick, setPick } = c
+  const { finishStase, finishTentir, sleepNow, wake } = c
   const showStase = type === 'stase'
   const showTentir = todays.length > 0 || !!marks.tentirSelesai
   if (!showStase && !showTentir && !canWake && !canSleep && !marks.tidur && !marks.bangun) return null
@@ -161,29 +112,7 @@ export function CheckpointCard({ data }: { data: BerandaData }) {
           </button>
         </p>
       )}
-      <AfterStaseSheet data={data} open={plan} onClose={() => setPlan(false)} />
-      {tentir && <TentirFinish today={data.today} draft={chosen} onClose={() => setTentir(false)} />}
+      {c.sheets}
     </div>
-  )
-}
-
-/** Pencatatan sesi tentir yang sudah ada, terisi dari jadwal (murid, jam, lama, tarif). */
-function TentirFinish({ today, draft, onClose }: { today: string; draft: TentirSession | null; onClose: () => void }) {
-  const page = useTentirPage(weekStart(today), today)
-  if (!page) return null
-  return (
-    <SessionEditor
-      draft={draft ?? { date: today }}
-      rate={page.rate}
-      limit={page.limit}
-      students={page.students}
-      studentRates={new Map(page.studentRows.filter((x) => x.rate).map((x) => [x.initials, x.rate!]))}
-      packageFor={(initials) => {
-        const p = activePackage(initials, page.packages, page.allSessions)
-        return p ? { id: p.id, name: p.name, left: packageUsage(p, page.allSessions).left } : null
-      }}
-      topics={page.materials.map((m) => m.title)}
-      onClose={onClose}
-    />
   )
 }

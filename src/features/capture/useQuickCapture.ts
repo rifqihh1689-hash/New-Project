@@ -25,10 +25,10 @@ export const CAPTURE_MODES: { mode: CaptureMode; label: string; ready: boolean; 
 ]
 
 /** Logika Catat cepat, dipakai kolom di atas (laptop/iPad) dan lembar + (HP). */
-export function useQuickCapture(onSaved?: () => void) {
+export function useQuickCapture(onSaved?: () => void, initialMode: CaptureMode = 'tugas') {
   const toast = useToast()
   const roles = useRoles()
-  const [mode, setMode] = useState<CaptureMode>('tugas')
+  const [mode, setMode] = useState<CaptureMode>(initialMode)
   const [text, setText] = useState('')
   const today = dayKey()
   const role = roleLookup(roles)

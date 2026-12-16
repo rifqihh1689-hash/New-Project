@@ -70,16 +70,16 @@ export function CaptureBar() {
 }
 
 /** Lembar Catat cepat dari tombol + (HP). */
-export function CaptureSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CaptureSheet({ open, onClose, initialMode }: { open: boolean; onClose: () => void; initialMode?: CaptureMode }) {
   return (
     <Sheet open={open} title="Catat cepat" onClose={onClose}>
-      <CaptureSheetBody onSaved={onClose} />
+      <CaptureSheetBody onSaved={onClose} initialMode={initialMode} />
     </Sheet>
   )
 }
 
-function CaptureSheetBody({ onSaved }: { onSaved: () => void }) {
-  const c = useQuickCapture(onSaved)
+function CaptureSheetBody({ onSaved, initialMode }: { onSaved: () => void; initialMode?: CaptureMode }) {
+  const c = useQuickCapture(onSaved, initialMode)
   const placeholder = CAPTURE_MODES.find((m) => m.mode === c.mode)!.placeholder
   return (
     <form
