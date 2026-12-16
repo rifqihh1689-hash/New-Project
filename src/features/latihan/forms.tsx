@@ -3,7 +3,7 @@ import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
 import { saveWorkout, undoWorkout } from '../../db/training'
 import { formatDuration, parseDuration, typeDuration } from '../../domain/training'
-import { isValidISODate } from '../../domain/time'
+import { addDays, isValidISODate, relativeDayLabel } from '../../domain/time'
 import type { LatihanData } from './data'
 import { PasteRecap } from './PasteRecap'
 import { StrengthManual } from './StrengthManual'
@@ -13,24 +13,69 @@ const FEELS: Feel[] = ['ringan', 'pas', 'berat']
 
 /** Catat sesi beban: tempel catatan, atau isi manual yang sudah terisi dari rencana. */
 export function StrengthForm({ open, onClose, today, data }: { open: boolean; onClose: () => void; today: string; data: LatihanData }) {
-  const day = data.split === 'fullbody' ? undefined : data.programDay
   return (
-    <Sheet open={open} title={day ? `Catat sesi beban · ${day}` : 'Catat sesi beban'} onClose={onClose}>
-      {open && <StrengthBody onClose={onClose} today={today} data={data} day={day} />}
+    <Sheet open={open} title="Catat sesi beban" onClose={onClose}>
+      {open && <StrengthBody onClose={onClose} today={today} data={data} />}
     </Sheet>
   )
 }
 
-function StrengthBody({ onClose, today, data, day }: { onClose: () => void; today: string; data: LatihanData; day?: string }) {
+/** Hari program untuk satu tanggal: dari sesi terjadwal hari itu, selain itu hari program yang disarankan. */
+function dayOf(data: LatihanData, date: string): string | undefined {
+  if (data.split === 'fullbody') return undefined
+  return data.plannedBeban.find((p) => p.date === date)?.day ?? data.programDay
+}
+
+function StrengthBody({ onClose, today, data }: { onClose: () => void; today: string; data: LatihanData }) {
   const [mode, setMode] = useState<'manual' | 'tempel'>('manual')
   const [date, setDate] = useState(today)
+  const [other, setOther] = useState(false)
   const when = isValidISODate(date) ? date : today
+  const day = dayOf(data, when)
+  // Hari ini + sebanyak `isi mundur` hari ke belakang (aturan backfill, maks. 7).
+  const recent = Array.from({ length: Math.min(7, Math.max(0, data.backfillDays)) + 1 }, (_, n) => addDays(today, -n))
+  const logged = (d: string) => data.workouts.some((w) => w.kind === 'beban' && w.date === d && w.entries.length)
   return (
     <div className="grid gap-4">
-      <label className="text-xs text-muted">
-        Tanggal
-        <input className="field mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </label>
+      <div>
+        <div role="radiogroup" aria-label="Tanggal sesi" className="flex flex-wrap gap-1.5">
+          {[...recent, ...(recent.includes(when) ? [] : [when])].map((d) => (
+            <button
+              key={d}
+              type="button"
+              role="radio"
+              aria-checked={when === d && !other}
+              onClick={() => {
+                setDate(d)
+                setOther(false)
+              }}
+              className={`rounded-full border px-3 py-1.5 text-[13px] ${when === d && !other ? 'border-transparent bg-text text-bg' : 'border-line text-muted'}`}
+            >
+              {relativeDayLabel(d, today)}
+              {dayOf(data, d) ? ` · ${dayOf(data, d)}` : ''}
+              {logged(d) ? ' ✓' : ''}
+            </button>
+          ))}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={other}
+            onClick={() => setOther(true)}
+            className={`rounded-full border px-3 py-1.5 text-[13px] ${other ? 'border-transparent bg-text text-bg' : 'border-line text-muted'}`}
+          >
+            Tanggal lain
+          </button>
+        </div>
+        {other && (
+          <label className="mt-2 block text-xs text-muted">
+            Tanggal
+            <input className="field mt-1" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        )}
+        {when < recent[recent.length - 1] && (
+          <p className="mt-1.5 text-xs text-faint">Di luar jendela isi mundur: habit yang ikut tercentang tidak mengubah XP hari itu.</p>
+        )}
+      </div>
       <div role="tablist" aria-label="Cara mencatat" className="flex rounded-full bg-surface-2 p-[3px]">
         {(
           [
@@ -50,8 +95,8 @@ function StrengthBody({ onClose, today, data, day }: { onClose: () => void; toda
           </button>
         ))}
       </div>
-      {mode === 'tempel' && <PasteRecap exercises={data.exercises} date={when} day={day} onClose={onClose} />}
-      {mode === 'manual' && <StrengthManual key={when} data={data} date={when} day={day} onClose={onClose} />}
+      {mode === 'tempel' && <PasteRecap key={`${when}:${day}`} exercises={data.exercises} date={when} day={day} onClose={onClose} />}
+      {mode === 'manual' && <StrengthManual key={`${when}:${day}`} data={data} date={when} day={day} onClose={onClose} />}
     </div>
   )
 }

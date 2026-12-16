@@ -20,7 +20,7 @@ export async function loadLatihan(today: ISODate, pickedDay: string | null = nul
     loadProfile(),
     db.plannedWorkouts
       .where('date')
-      .between(addDays(today, -3), addDays(today, 7), true, true)
+      .between(addDays(today, -7), addDays(today, 7), true, true)
       .filter((p) => p.kind === 'beban')
       .toArray(),
   ])

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ToastProvider } from '../../components/Toast'
 import { db } from '../../db/db'
 import { loadWeekPlan } from '../../db/schedule'
+import { updateRules } from '../../db/structure'
 import { saveSplit } from '../../db/training'
 import { resetDatabase } from '../../test/db-utils'
 import type { StrengthEntry, Workout } from '../../types'
@@ -136,5 +137,36 @@ describe('rekap manual terisi dari rencana', () => {
     expect(after.doneStrength).toBeGreaterThanOrEqual(1)
     // Jadwalnya sendiri utuh.
     expect(await db.plannedWorkouts.count()).toBe(1)
+  })
+
+  it('isi mundur mengikuti aturan: hari ini + backfillDays hari ke belakang; hari program dari jadwal tanggal itu', async () => {
+    await db.plannedWorkouts.put({
+      id: '#plw:2026-12-15:beban',
+      date: '2026-12-15',
+      kind: 'beban',
+      day: 'Bawah',
+      start: '16:00',
+      minutes: 60,
+      source: 'manual',
+    } as never)
+    await updateRules({ backfillDays: 3 })
+    await mount()
+    const chips = within(screen.getByRole('radiogroup', { name: 'Tanggal sesi' })).getAllByRole('radio')
+    // hari ini, kemarin, 2 dan 3 hari lalu + "Tanggal lain"
+    expect(chips).toHaveLength(5)
+    expect(chips[0].textContent).toMatch(/Hari ini/)
+    expect(chips[1].textContent).toMatch(/Kemarin · Bawah/)
+    fireEvent.click(chips[1])
+    // Hari Bawah: gerakan Atas tidak tampil.
+    expect(screen.queryByLabelText('Pakai Bench press')).toBeNull()
+    fireEvent.click(screen.getByLabelText('Pakai Squat'))
+    fireEvent.click(screen.getByText('Squat'))
+    fireEvent.click(screen.getByLabelText('Squat set 1 selesai'))
+    fireEvent.change(screen.getByLabelText('Squat set 1 beban kg'), { target: { value: '80' } })
+    fireEvent.change(screen.getByLabelText('Squat set 1 repetisi'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: /Simpan sesi/ }))
+    await waitFor(async () => expect((await db.workouts.toArray()).some((x) => x.date === '2026-12-15')).toBe(true))
+    const w = (await db.workouts.toArray()).find((x) => x.date === '2026-12-15')!
+    expect(w).toMatchObject({ day: 'Bawah', kind: 'beban' })
   })
 })
