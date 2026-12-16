@@ -7,7 +7,7 @@ import { carryType, type JagaShift } from '../domain/jaga'
 import { computeDay, isLocked } from '../domain/xp'
 import { computeResults, dailyRows, toDayInput, type DailyRow } from '../domain/dayRows'
 import { createId, privateId } from '../lib/id'
-import type { Day, DayResult, DayType, Habit, ISODate, Task, WorkEnd, XpRules, XpSize } from '../types'
+import type { Day, DayMarks, DayResult, DayType, Habit, ISODate, Task, WorkEnd, XpRules, XpSize } from '../types'
 import { db } from './db'
 import { bulkChange, bulkRemove, bulkRestore } from './bulk'
 import { DEFAULT_ROLE_ID } from './defaults'
@@ -102,6 +102,17 @@ export const setMood = (date: ISODate, mood: Day['mood'] | null, note?: string) 
 export const setCheckedIn = (date: ISODate, done = true) => putDay(date, () => ({ checkedInAt: done ? Date.now() : undefined }))
 
 export const setWorkEnd = (date: ISODate, workEnd: WorkEnd | null) => putDay(date, () => ({ workEnd }))
+
+/** Ketukan checkpoint harian: simpan/hapus (`null`) jam nyata. Tidak menyentuh XP, habit, atau tipe hari. */
+export const setMarks = (date: ISODate, change: { [K in keyof DayMarks]?: string | null }) =>
+  putDay(date, (day) => {
+    const marks: DayMarks = { ...day.marks }
+    for (const [k, v] of Object.entries(change) as [keyof DayMarks, string | null | undefined][]) {
+      if (v == null) delete marks[k]
+      else marks[k] = v
+    }
+    return { marks: Object.keys(marks).length ? marks : undefined }
+  })
 
 const clampHours = (h: number) => Math.round(Math.min(Math.max(h, 0), 16) * 4) / 4
 

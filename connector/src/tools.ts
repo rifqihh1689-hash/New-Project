@@ -23,6 +23,7 @@ import { detectPatientIdentity } from '../../src/domain/phi'
 import { computeStreak, dayStatus, levelFromXp } from '../../src/domain/progress'
 import { bridgeStatus, tokensLeft } from '../../src/domain/rewards'
 import { resolveRules } from '../../src/domain/rules'
+import { chapterWithMarks } from '../../src/domain/checkpoint'
 import { carryType } from '../../src/domain/jaga'
 import { chapterOn, effectiveRitme } from '../../src/domain/ritme'
 import { daySchedule, plannedTitle } from '../../src/domain/schedule'
@@ -530,10 +531,15 @@ async function schedules(
     (d) => byDate.get(d)?.jagaShift ?? null,
   )
   const ritmeOf = (i: number) =>
-    effectiveRitme(types[i].type, base.profile.ritme, chapterOn(chapters, types[i].date), {
-      shift: byDate.get(types[i].date)?.jagaShift ?? null,
-      date: types[i].date,
-    })
+    effectiveRitme(
+      types[i].type,
+      base.profile.ritme,
+      chapterWithMarks(chapterOn(chapters, types[i].date), types[i].type, byDate.get(types[i].date)?.marks),
+      {
+        shift: byDate.get(types[i].date)?.jagaShift ?? null,
+        date: types[i].date,
+      },
+    )
   const morning = (slots: { time: string }[]) => slots.map((s) => s.time).find((t) => t >= '03.00' && t < '10.00') ?? null
   return dates.map((date, i) => {
     const day = byDate.get(date)
@@ -562,6 +568,8 @@ async function schedules(
       dayType: types[i].type,
       /** false = tipe hari belum dipilih (perkiraan: setelah jaga = pasca, Minggu = libur). */
       dayTypeSet: types[i].typed,
+      /** Jam nyata dari checkpoint harian (pulang, selesai tentir, tidur, bangun); jam pulang sudah memajukan/memundurkan qailulah & blok belajar. */
+      ...(day?.marks ? { checkpoint: day.marks } : {}),
       items: s.items.map((x) => ({
         time: x.time,
         until: x.until ?? null,
@@ -584,7 +592,7 @@ const getSchedule: ToolDef = {
   name: 'get_schedule',
   title: 'Jadwal terpadu',
   description:
-    'Jadwal terpadu per hari (bawaan: hari ini + 6 hari; maks. 14 hari): ritme tipe hari digabung sesi tentir, agenda, sesi latihan terjadwal, dan jam tidur paling lambat (dari jam bangun & qailulah). Tiap butir punya jam, sumber (ritme/tentir/agenda/latihan/tidur), dan peringatan bentrok; agenda (juga yang seharian di allDay) dan sesi latihan membawa id untuk propose "ubah"/"hapus". Pakai ini untuk mencari jam kosong sebelum mengusulkan sesi latihan, tentir, atau agenda.',
+    'Jadwal terpadu per hari (bawaan: hari ini + 6 hari; maks. 14 hari): ritme tipe hari digabung sesi tentir, agenda, sesi latihan terjadwal, dan jam tidur paling lambat (dari jam bangun & qailulah). Tiap butir punya jam, sumber (ritme/tentir/agenda/latihan/tidur), dan peringatan bentrok; agenda (juga yang seharian di allDay) dan sesi latihan membawa id untuk propose "ubah"/"hapus". Bila pengguna mengetuk checkpoint harian (Selesai stase / Selesai tentir / Mau tidur / Bangun), jam nyatanya ada di `checkpoint`; jam pulang nyata sudah menggeser qailulah & blok belajar di hari itu. Pakai ini untuk mencari jam kosong sebelum mengusulkan sesi latihan, tentir, atau agenda.',
   inputSchema: {
     type: 'object',
     properties: {

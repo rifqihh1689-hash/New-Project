@@ -163,6 +163,18 @@ export interface DayResult {
   invalidPasca: boolean
 }
 
+/** Jam nyata yang diketuk di checkpoint harian (WIB, `HH.MM`). Tidak masuk XP. */
+export interface DayMarks {
+  /** Selesai stase: jam pulang nyata; qailulah & blok belajar mengikutinya. */
+  pulang?: string
+  /** Selesai tentir. */
+  tentirSelesai?: string
+  /** Mau tidur malam ini (hari Levelo ini; bisa lewat tengah malam). */
+  tidur?: string
+  /** Bangun pagi ini; dipasangkan dengan `tidur` hari kemarin. */
+  bangun?: string
+}
+
 export interface Day extends CloudFields {
   /** `#day:YYYY-MM-DD`. */
   id: string
@@ -172,6 +184,8 @@ export interface Day extends CloudFields {
   sleepNight: number | null
   /** Jam qailulah/tidur siang hari ini. */
   nap: number
+  /** Checkpoint harian: jam nyata pulang stase, selesai tentir, tidur, bangun. */
+  marks?: DayMarks
   /** Shift jaga bila tipe hari = jaga: pagi 07.00–19.00 atau malam 19.00–07.00. Kosong = belum dipilih (dianggap malam). */
   jagaShift?: 'pagi' | 'malam'
   /** `true` = tipe hari diisi otomatis dari jadwal stase; `false` = dipilih (atau dibatalkan) sendiri, tidak diisi otomatis lagi. */
