@@ -7,7 +7,7 @@ import { SelectBox } from '../../components/SelectBox'
 import { useToast } from '../../components/toast-context'
 import { deleteWorkout, deleteWorkouts, newExercise, restoreWorkout, restoreWorkouts, saveSplit, saveTargets } from '../../db/training'
 import { MUSCLE_LABELS, muscleOf, SPLITS } from '../../domain/exerciseCatalog'
-import { formatDuration, formatPace, parseDuration, riegel, type Readiness, type StrengthAction } from '../../domain/training'
+import { formatDuration, formatPace, isWork, parseDuration, riegel, type Readiness, type StrengthAction } from '../../domain/training'
 import { addDays, formatDateShort, MONTH_NAMES } from '../../domain/time'
 import { formatNumber } from '../../lib/format'
 import { useSelection } from '../../lib/selection'
@@ -245,7 +245,10 @@ function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) 
     ? row.history.map((h) => ({
         x: h.date,
         y: Math.round(h.e1rm * 10) / 10,
-        note: `${formatNumber(h.workKg, 2)} kg × ${h.entry.sets.map((s) => s.reps).join(', ')}`,
+        note: `${formatNumber(h.workKg, 2)} kg × ${h.entry.sets
+          .filter(isWork)
+          .map((s) => s.reps)
+          .join(', ')}`,
       }))
     : chosen?.id === 'lari'
       ? hard.map((r) => ({
@@ -322,7 +325,7 @@ function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) 
                     {ex.name}
                     <span className="block text-xs text-muted tabular-nums">
                       rekor {formatNumber(best.workKg, 2)} kg ×{' '}
-                      {Math.max(...best.entry.sets.filter((s) => s.kg >= best.workKg).map((s) => s.reps))} (e1RM{' '}
+                      {Math.max(...best.entry.sets.filter((s) => isWork(s) && s.kg >= best.workKg).map((s) => s.reps))} (e1RM{' '}
                       {kg(Math.round(best.e1rm * 10) / 10)})
                       {plateau.slopePerWeek != null &&
                         ` · ${plateau.slopePerWeek >= 0 ? '+' : ''}${formatNumber(plateau.slopePerWeek, 1)} kg/mgg`}
@@ -349,8 +352,10 @@ function describe(w: Workout, names: Map<string, string>): string {
     return `${formatNumber(w.run.km, 1)} km · ${formatDuration(w.run.sec)} · ${formatPace(w.run.sec / w.run.km)}/km · ${RUN_LABEL[w.run.type]}`
   return w.entries
     .map((e) => {
-      const top = Math.max(...e.sets.map((s) => s.kg))
-      return `${names.get(e.exerciseId) ?? 'Gerakan'} ${formatNumber(top, 2)}×${e.sets.map((s) => s.reps).join('/')}`
+      const work = e.sets.filter(isWork)
+      const shown = work.length ? work : e.sets
+      const top = Math.max(...shown.map((s) => s.kg))
+      return `${names.get(e.exerciseId) ?? 'Gerakan'} ${formatNumber(top, 2)}×${shown.map((s) => s.reps).join('/')}`
     })
     .join(' · ')
 }
@@ -549,14 +554,7 @@ export function LatihanPage() {
             <Recent data={data} />
             <Settings data={data} setEditing={setEditing} />
           </div>
-          <StrengthForm
-            open={form === 'beban'}
-            onClose={() => setForm(null)}
-            today={today}
-            exercises={data.dayStrength.map((s) => s.ex)}
-            plans={data.dayStrength.map((s) => s.plan)}
-            day={data.split === 'fullbody' ? undefined : data.programDay}
-          />
+          <StrengthForm open={form === 'beban'} onClose={() => setForm(null)} today={today} data={data} />
           <CatalogSheet
             open={catalog}
             exercises={data.exercises}

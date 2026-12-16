@@ -3,7 +3,7 @@ import { db } from '../../db/db'
 import { loadExercises, loadTargets, loadWorkouts } from '../../db/training'
 import { loadProfile, rulesOf } from '../../db/structure'
 import { sleepTotal } from '../../domain/sleep'
-import { weekDates, weekStart } from '../../domain/time'
+import { addDays, weekDates, weekStart } from '../../domain/time'
 import { exerciseHistory, planRunWeek, prescribe, projectTarget, readiness, runsOf, strengthPlateau, weeklyKm } from '../../domain/training'
 import { privateId } from '../../lib/id'
 import { inDay, nextDay, SPLITS } from '../../domain/exerciseCatalog'
@@ -11,13 +11,18 @@ import type { ISODate, TrainingSplit } from '../../types'
 
 export async function loadLatihan(today: ISODate, pickedDay: string | null = null) {
   const week = weekDates(today)
-  const [exercises, workouts, targets, day, weekDays, profile] = await Promise.all([
+  const [exercises, workouts, targets, day, weekDays, profile, plannedBeban] = await Promise.all([
     loadExercises(),
     loadWorkouts(),
     loadTargets(),
     db.days.get(privateId.day(today)),
     db.days.where('date').between(week[0], week[6], true, true).toArray(),
     loadProfile(),
+    db.plannedWorkouts
+      .where('date')
+      .between(addDays(today, -7), addDays(today, 7), true, true)
+      .filter((p) => p.kind === 'beban')
+      .toArray(),
   ])
   const rules = rulesOf(profile)
   const ready = readiness(day?.type ?? null, sleepTotal(day?.sleepNight ?? null, day?.nap ?? 0, rules))
@@ -41,6 +46,10 @@ export async function loadLatihan(today: ISODate, pickedDay: string | null = nul
     dayStrength: strength.filter((x) => inDay(x.ex, split, programDay)),
     exercises,
     workouts,
+    /** Sesi beban terjadwal di sekitar hari ini (untuk rekap & backfill). */
+    plannedBeban,
+    /** Berapa hari ke belakang boleh dicatat (aturan backfill). */
+    backfillDays: rules.backfillDays,
     targets,
     ready,
     dayType: day?.type ?? null,

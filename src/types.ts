@@ -562,6 +562,8 @@ export interface Exercise extends Stamped {
 export interface StrengthSet {
   kg: number
   reps: number
+  /** Set pemanasan: tidak ikut e1RM dan progresi. */
+  warmup?: boolean
 }
 
 export type Feel = 'ringan' | 'pas' | 'berat'
@@ -571,6 +573,10 @@ export interface StrengthEntry {
   sets: StrengthSet[]
   /** Rasa set terakhir: ringan (sisa ≥ 3 rep), pas (sisa ±2), berat (sisa 0–1). */
   feel?: Feel
+  /** Sisa repetisi di set terakhir (3 = 3 atau lebih); mengganti `feel`, yang diturunkan darinya. */
+  rir?: 0 | 1 | 2 | 3
+  /** Beban tercatat per sisi (mis. single leg press); hanya label, perhitungan sama. */
+  perSide?: boolean
 }
 
 export type RunType = 'easy' | 'long' | 'kualitas' | 'tes'

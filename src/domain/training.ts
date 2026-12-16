@@ -1,4 +1,4 @@
-import type { DayType, Exercise, Feel, ISODate, RunLog, StrengthEntry, TrainingTargets, Workout } from '../types'
+import type { DayType, Exercise, Feel, ISODate, RunLog, StrengthEntry, StrengthSet, TrainingTargets, Workout } from '../types'
 import { formatNumber } from '../lib/format'
 import { addDays, diffDays, weekStart } from './time'
 
@@ -29,8 +29,11 @@ export function e1rm(kg: number, reps: number): number {
   return kg * (1 + Math.min(reps, 12) / 30)
 }
 
+/** Set kerja = bukan pemanasan. Pemanasan tidak ikut e1RM, beban kerja, dan progresi. */
+export const isWork = (s: StrengthSet) => !s.warmup
+
 export function entryE1rm(entry: Pick<StrengthEntry, 'sets'>): number {
-  return entry.sets.reduce((best, s) => Math.max(best, e1rm(s.kg, s.reps)), 0)
+  return entry.sets.filter(isWork).reduce((best, s) => Math.max(best, e1rm(s.kg, s.reps)), 0)
 }
 
 export interface ExerciseSession {
@@ -45,9 +48,9 @@ export interface ExerciseSession {
 export function exerciseHistory(exerciseId: string, workouts: Workout[]): ExerciseSession[] {
   return workouts
     .filter((w) => w.kind === 'beban')
-    .flatMap((w) => w.entries.filter((e) => e.exerciseId === exerciseId && e.sets.length).map((entry) => ({ date: w.date, entry })))
+    .flatMap((w) => w.entries.filter((e) => e.exerciseId === exerciseId && e.sets.some(isWork)).map((entry) => ({ date: w.date, entry })))
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map(({ date, entry }) => ({ date, entry, workKg: Math.max(...entry.sets.map((s) => s.kg)), e1rm: entryE1rm(entry) }))
+    .map(({ date, entry }) => ({ date, entry, workKg: Math.max(...entry.sets.filter(isWork).map((s) => s.kg)), e1rm: entryE1rm(entry) }))
 }
 
 /** Bulatkan ke kelipatan 1,25 kg (pelat terkecil umum di gym). */
@@ -106,7 +109,8 @@ export interface Prescription {
   reason: string
 }
 
-const isMiss = (s: ExerciseSession, ex: Pick<Exercise, 'repMin'>) => s.entry.sets.some((x) => x.kg >= s.workKg && x.reps < ex.repMin)
+const isMiss = (s: ExerciseSession, ex: Pick<Exercise, 'repMin'>) =>
+  s.entry.sets.some((x) => isWork(x) && x.kg >= s.workKg && x.reps < ex.repMin)
 
 /** Resep sesi berikutnya untuk satu gerakan. */
 export function prescribe(ex: Exercise, history: ExerciseSession[], ready: Readiness = 'normal'): Prescription {
@@ -152,7 +156,7 @@ export function prescribe(ex: Exercise, history: ExerciseSession[], ready: Readi
       reason: 'e1RM tidak naik dalam 4 sesi: deload satu sesi (85%), lalu lanjut. Cek juga tidur & protein.',
     }
 
-  const workSets = last.entry.sets.filter((s) => s.kg >= work)
+  const workSets = last.entry.sets.filter((s) => isWork(s) && s.kg >= work)
   const enoughSets = workSets.length >= ex.sets
   const allTop = enoughSets && workSets.every((s) => s.reps >= ex.repMax)
   const allMin = workSets.every((s) => s.reps >= ex.repMin)
