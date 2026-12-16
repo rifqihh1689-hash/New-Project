@@ -16,6 +16,7 @@ import { cashPlan } from '../../domain/cashflow'
 import { DEFAULT_STUDY_WEEKLY, systemStats, weakestSystem, weekProgress } from '../../domain/study'
 import { diffDays } from '../../domain/time'
 import { lowMoodRun } from '../../domain/checkin'
+import { chapterWithMarks } from '../../domain/checkpoint'
 import { privateId } from '../../lib/id'
 import { db } from '../../db/db'
 import { loadAllResults, loadDaySnapshot } from '../../db/daily'
@@ -210,7 +211,12 @@ export async function loadBeranda(today: ISODate) {
     chapterWeek: chapter ? Math.floor((Date.parse(today) - Date.parse(weekStart(chapter.start))) / (7 * 86_400_000)) + 1 : null,
     profile,
     suggested,
-    ritme: effectiveRitme(ritmeType, profile.ritme, chapter, { shift: snap.day?.jagaShift ?? null, date: today }),
+    ritme: effectiveRitme(ritmeType, profile.ritme, chapterWithMarks(chapter, ritmeType, snap.day?.marks), {
+      shift: snap.day?.jagaShift ?? null,
+      date: today,
+    }),
+    /** Hari kemarin (untuk memasangkan jam tidur dengan jam bangun pagi ini). */
+    yesterday: recentDays.find((d) => d.date === addDays(today, -1)) ?? null,
     /** Bahan jadwal terpadu hari ini (ritme + tentir + agenda + latihan + tidur); jam sekarang ditambahkan komponen. */
     scheduleInput: scheduleData.input,
     pulang: workEndTime(effectiveRitme('stase', profile.ritme, chapter)),

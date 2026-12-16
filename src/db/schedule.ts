@@ -1,3 +1,4 @@
+import { chapterWithMarks } from '../domain/checkpoint'
 import { nextDay } from '../domain/exerciseCatalog'
 import { chapterOn, effectiveRitme, normalizeClock } from '../domain/ritme'
 import { type DayScheduleInput } from '../domain/schedule'
@@ -42,6 +43,7 @@ async function weekContext(today: ISODate) {
   const settings = resolveTrainingSchedule(profile.trainingSchedule, split)
   const typeOf = new Map(stored.map((d) => [d.date, d.type]))
   const shiftOf = new Map(stored.map((d) => [d.date, d.jagaShift ?? null]))
+  const marksOf = new Map(stored.map((d) => [d.date, d.marks]))
   const before = stored.find((d) => d.date === addDays(week[0], -1))
   const days: PlanDay[] = resolveDayTypes(
     week,
@@ -49,7 +51,10 @@ async function weekContext(today: ISODate) {
     carryType(before),
     (d) => shiftOf.get(d) ?? null,
   ).map(({ date, type, typed }) => {
-    const ritme = effectiveRitme(type, profile.ritme, chapterOn(chapters, date), { shift: shiftOf.get(date) ?? null, date })
+    const ritme = effectiveRitme(type, profile.ritme, chapterWithMarks(chapterOn(chapters, date), type, marksOf.get(date)), {
+      shift: shiftOf.get(date) ?? null,
+      date,
+    })
     return {
       date,
       type,
@@ -280,7 +285,10 @@ export async function loadDaySchedule(date: ISODate): Promise<DayScheduleData> {
   const rules = rulesOf(profile)
   const [prev, day, next] = stored
   const type: DayType = day?.type ?? suggestDayType(date, carryType(prev))
-  const ritme = effectiveRitme(type, profile.ritme, chapterOn(chapters, date), { shift: day?.jagaShift ?? null, date })
+  const ritme = effectiveRitme(type, profile.ritme, chapterWithMarks(chapterOn(chapters, date), type, day?.marks), {
+    shift: day?.jagaShift ?? null,
+    date,
+  })
   const tomorrow = addDays(date, 1)
   const nextType: DayType = next?.type ?? suggestDayType(tomorrow, type === 'jaga' && day?.jagaShift === 'pagi' ? null : type)
   // Jam bangun besok = slot pertama ritme besok bila pagi; kalau tidak ada, slot pertama hari ini.

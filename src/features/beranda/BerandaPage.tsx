@@ -7,6 +7,7 @@ import { SyncNotice } from '../nav/SyncNotice'
 import { MoneyCard, TentirCard, WeekCard } from './BottomCards'
 import { AutoLogNotice } from './AutoLogNotice'
 import { CheckInCard } from './CheckIn'
+import { CheckpointCard } from './CheckpointCard'
 import { CloseDayCard } from './CloseDayCard'
 import { EnergyCard } from './EnergyCard'
 import { useBeranda } from './data'
@@ -65,6 +66,7 @@ export function BerandaPage() {
           <StatCards data={data} isPasca={isPasca} />
           <section className="grid grid-cols-1 gap-3 lg:grid-cols-[1.55fr_1fr]">
             <div className="stagger grid content-start gap-3">
+              <CheckpointCard data={data} />
               <Ritme data={data} />
               <TodayList data={data} />
             </div>
@@ -90,6 +92,7 @@ export function BerandaPage() {
       ) : (
         // HP = "Hari ini": yang dikerjakan sekarang dulu, ringkasan lain bisa dibuka.
         <div className="stagger grid gap-3">
+          <CheckpointCard data={data} />
           {showCheckIn && <CheckInCard data={data} />}
           <TodayList data={data} />
           {/* Sisa jadwal hari ini (tentir, latihan, agenda, jam tidur) selalu terlihat di HP. */}
