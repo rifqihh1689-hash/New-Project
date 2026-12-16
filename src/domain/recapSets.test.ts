@@ -105,3 +105,55 @@ describe('input cepat per set', () => {
     expect([0, 1, 2, 3].map((r) => feelFromRir(r as 0 | 1 | 2 | 3))).toEqual(['berat', 'berat', 'pas', 'ringan'])
   })
 })
+
+describe('pemanasan tidak ikut mesin progresi; data lama tetap terbaca', () => {
+  it('set pemanasan tidak masuk e1RM maupun beban kerja', () => {
+    const flagged = exerciseHistory('e1', [
+      w('2026-12-07', [
+        { kg: 60, reps: 15, warmup: true },
+        { kg: 65, reps: 6 },
+      ]),
+    ])
+    const unflagged = exerciseHistory('e1', [
+      w('2026-12-07', [
+        { kg: 60, reps: 15 },
+        { kg: 65, reps: 6 },
+      ]),
+    ])
+    expect(flagged[0].e1rm).toBeLessThan(unflagged[0].e1rm)
+    expect(flagged[0].workKg).toBe(65)
+  })
+
+  it('entri yang hanya berisi pemanasan diabaikan; set pemanasan tidak dihitung sebagai set kerja', () => {
+    const h = exerciseHistory('e1', [
+      w('2026-12-07', [{ kg: 20, reps: 10, warmup: true }]),
+      w('2026-12-10', [{ kg: 40, reps: 8, warmup: true }, ...Array.from({ length: 3 }, () => ({ kg: 60, reps: 8 }))]),
+    ])
+    expect(h.map((x) => x.date)).toEqual(['2026-12-10'])
+    // 3 set kerja @60 semuanya 8 rep → naik; pemanasan 40 kg tidak mengganggu.
+    expect(prescribe(ex, h)).toMatchObject({ action: 'naik', kg: 62.5 })
+  })
+
+  it('data 7 & 10 Des (tanpa field baru, pemanasan 40 kg tak bertanda) memberi resep yang sama seperti sebelumnya', () => {
+    const pulldown = { ...ex, id: 'pd', repMin: 6, repMax: 10 }
+    const wo = (date: string, sets: { kg: number; reps: number }[]): Workout => ({
+      ...w(date, sets),
+      entries: [{ exerciseId: 'pd', sets, feel: 'pas' }],
+    })
+    const h = exerciseHistory('pd', [
+      wo('2026-12-07', [
+        { kg: 40, reps: 6 },
+        { kg: 65, reps: 6 },
+        { kg: 65, reps: 6 },
+        { kg: 65, reps: 6 },
+      ]),
+      wo('2026-12-10', [
+        { kg: 65, reps: 8 },
+        { kg: 65, reps: 8 },
+        { kg: 65, reps: 8 },
+      ]),
+    ])
+    expect(h.map((x) => x.workKg)).toEqual([65, 65])
+    expect(prescribe(pulldown, h)).toMatchObject({ action: 'tambah-rep', kg: 65 })
+  })
+})

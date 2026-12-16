@@ -2,7 +2,7 @@
 import { createId } from '../lib/id'
 import type { Exercise, Feel, Muscle, StrengthEntry, StrengthSet } from '../types'
 import { groupOf } from './exerciseCatalog'
-import type { ExerciseSession, Prescription } from './training'
+import { isWork, type ExerciseSession, type Prescription } from './training'
 import { matchExercise, type MatchKind, type ParsedLine } from './workoutParse'
 
 export const NEW_EXERCISE = '__new'
@@ -118,9 +118,6 @@ export type Rir = 0 | 1 | 2 | 3
 
 /** RIR set terakhir → rasa yang dibaca mesin progresi: 0–1 = berat, 2 = pas, 3+ = ringan. */
 export const feelFromRir = (rir: Rir): Feel => (rir <= 1 ? 'berat' : rir === 2 ? 'pas' : 'ringan')
-
-/** Set kerja = bukan pemanasan. Pemanasan tidak ikut e1RM dan progresi. */
-export const isWork = (s: StrengthSet) => !s.warmup
 
 /**
  * Set dari resep. Beban dari resep; jumlah set dari resep; rep = rep sesi lalu di beban yang sama

@@ -99,4 +99,18 @@ describe('rekap manual terisi dari rencana', () => {
       { kg: 60, reps: 8 },
     ])
   })
+
+  it('pemanasan, RIR dan per sisi tersimpan; rasa diturunkan dari RIR', async () => {
+    await mount()
+    fireEvent.click(screen.getByText('Bench press'))
+    fireEvent.click(screen.getByLabelText('Bench press set 1 pemanasan'))
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: /Sisa rep set terakhir Bench press/ })).getByRole('radio', { name: '2' }))
+    fireEvent.click(screen.getAllByLabelText('per sisi')[0])
+    fireEvent.click(screen.getByRole('button', { name: /Simpan sesi/ }))
+    await waitFor(async () => expect(await db.workouts.count()).toBe(3))
+    const bench = (await db.workouts.toArray()).find((x) => x.date === TODAY)!.entries.find((e) => e.exerciseId === '#ex:bench')!
+    expect(bench).toMatchObject({ rir: 2, feel: 'pas', perSide: true })
+    expect(bench.sets[0]).toMatchObject({ warmup: true })
+    expect(bench.sets[1].warmup).toBeUndefined()
+  })
 })

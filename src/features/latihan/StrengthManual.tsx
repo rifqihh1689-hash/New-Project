@@ -4,10 +4,29 @@ import { useToast } from '../../components/toast-context'
 import { saveRecap, undoRecap } from '../../db/training'
 import { inDay } from '../../domain/exerciseCatalog'
 import { detectPatientIdentity } from '../../domain/phi'
-import { carryKg, lastSets, nextSet, plannedSets, sameSets, setsToSave, stepKg, type SetRow } from '../../domain/recap'
+import {
+  carryKg,
+  feelFromRir,
+  lastSets,
+  nextSet,
+  plannedSets,
+  sameSets,
+  setsToSave,
+  stepKg,
+  type Rir,
+  type SetRow,
+} from '../../domain/recap'
+import { FEEL_LABELS } from '../../domain/training'
 import { formatNumber } from '../../lib/format'
 import type { Exercise, StrengthEntry } from '../../types'
 import type { LatihanData } from './data'
+
+const RIRS: [Rir, string][] = [
+  [0, '0'],
+  [1, '1'],
+  [2, '2'],
+  [3, '3+'],
+]
 
 type StrengthItem = LatihanData['strength'][number]
 
@@ -18,6 +37,10 @@ interface Row {
   /** Set dari resep (kosong = tidak ada resep, mis. gerakan belum pernah dicatat). */
   planned: SetRow[]
   open: boolean
+  /** Sisa repetisi set terakhir; null = tidak diisi (tidak ada rasa palsu). */
+  rir: Rir | null
+  /** Dikerjakan per sisi (mis. leg press satu kaki). */
+  perSide: boolean
 }
 
 const kgText = (n: number) => `${formatNumber(n, 2)} kg`
@@ -43,7 +66,16 @@ function initRows(data: LatihanData, day: string | undefined): Row[] {
       const planned = plannedSets(item.plan, item.history[item.history.length - 1])
       const usable = item.plan.action !== 'lewati' && planned.length > 0
       const on = usable && (recent ? recent.has(item.ex.id) : item.plan.action !== 'mulai' || item.ex.id === '#ex:bench')
-      return { item, on, sets: planned.length ? planned : emptySets(item.ex), planned, open: false }
+      const last = item.history[item.history.length - 1]
+      return {
+        item,
+        on,
+        sets: planned.length ? planned : emptySets(item.ex),
+        planned,
+        open: false,
+        rir: null,
+        perSide: !!last?.entry.perSide,
+      }
     })
 }
 
@@ -67,13 +99,18 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
   const lastOf = (r: Row) => r.item.history[r.item.history.length - 1]
   const copyLast = (i: number) => {
     const sets = lastSets(lastOf(rows[i]))
-    if (sets.length) update(i, { on: true, sets })
+    if (sets.length) update(i, { on: true, sets, perSide: !!lastOf(rows[i])?.entry.perSide })
   }
   const allLast = () => setRows((list) => list.map((r) => (r.on && lastOf(r) ? { ...r, sets: lastSets(lastOf(r)) } : r)))
   const phi = note.trim() ? detectPatientIdentity(note) : null
   const entries: StrengthEntry[] = rows
     .filter((r) => r.on)
-    .map((r) => ({ exerciseId: r.item.ex.id, sets: setsToSave(r.sets) }))
+    .map((r) => ({
+      exerciseId: r.item.ex.id,
+      sets: setsToSave(r.sets),
+      ...(r.rir != null ? { rir: r.rir, feel: feelFromRir(r.rir) } : {}),
+      ...(r.perSide ? { perSide: true } : {}),
+    }))
     .filter((e) => e.sets.length)
   const save = async () => {
     const out = await saveRecap({ date, day, note, entries, created: [] })
@@ -166,6 +203,16 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
                           integer
                           onChange={(reps) => setSet(i, k, { reps })}
                         />
+                        <button
+                          type="button"
+                          aria-pressed={s.warmup}
+                          aria-label={`${name} pemanasan`}
+                          title="Pemanasan: tidak ikut e1RM & progresi"
+                          onClick={() => setSet(i, k, { warmup: !s.warmup, done: s.done })}
+                          className={`grid size-7 shrink-0 place-items-center rounded-full border text-[11px] font-semibold ${s.warmup ? 'border-transparent bg-uang text-bg' : 'border-line text-faint'}`}
+                        >
+                          W
+                        </button>
                       </div>
                     )
                   })}
@@ -188,11 +235,38 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
                   >
                     <Minus size={15} aria-hidden="true" />
                   </button>
+                  <label className="flex items-center gap-1.5 text-xs text-muted">
+                    <input
+                      type="checkbox"
+                      className="size-3.5 accent-current"
+                      checked={r.perSide}
+                      onChange={(e) => update(i, { perSide: e.target.checked })}
+                    />
+                    per sisi
+                  </label>
                   {lastOf(r) && (
                     <button type="button" className="btn-ghost ml-auto border border-line px-2 py-1 text-xs" onClick={() => copyLast(i)}>
                       <History size={13} aria-hidden="true" /> terakhir
                     </button>
                   )}
+                </div>
+                <div role="radiogroup" aria-label={`Sisa rep set terakhir ${r.item.ex.name}`} className="mt-2 flex items-center gap-2">
+                  <span className="text-xs text-muted">Sisa rep (RIR)</span>
+                  <span className="ml-auto flex rounded-full bg-surface-2 p-[3px]">
+                    {RIRS.map(([v, label]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={r.rir === v}
+                        title={FEEL_LABELS[feelFromRir(v)]}
+                        onClick={() => update(i, { rir: r.rir === v ? null : v })}
+                        className={`rounded-full px-2.5 py-1 text-xs ${r.rir === v ? 'bg-surface text-text shadow-sm' : 'text-muted'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </span>
                 </div>
               </>
             )}
