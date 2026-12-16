@@ -49,7 +49,7 @@ export function StudentsTab({ data, today }: { data: TentirPageData; today: stri
   const orphan = [...new Set(data.allSessions.map((s) => s.student))].filter((i) => i && !known.has(i))
   const rows = data.studentRows.filter((s) => !s.archived).sort((a, b) => a.initials.localeCompare(b.initials))
   return (
-    <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+    <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       <section className="card lg:col-span-2">
         <h2 className="card-title">
           Murid <span className="text-[13px] font-medium text-faint">{rows.length}</span>
@@ -416,7 +416,7 @@ export function SlotsTab({ data, today }: { data: TentirPageData; today: string 
   const text = slotsMessage(month, slots, opts)
   const jaga = days.filter((d) => d.type === 'jaga').length
   return (
-    <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+    <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       <section className="card">
         <h2 className="card-title">Slot kosong</h2>
         <div className="flex items-center gap-1">
@@ -490,7 +490,7 @@ export function MaterialsTab({ data }: { data: TentirPageData }) {
   }
   const groups = [...new Set(data.materials.map((x) => x.block))]
   return (
-    <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+    <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
       <section className="card">
         <h2 className="card-title">Tambah materi</h2>
         <form

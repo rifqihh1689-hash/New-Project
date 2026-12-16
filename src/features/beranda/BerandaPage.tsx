@@ -63,7 +63,7 @@ export function BerandaPage() {
       {wide ? (
         <>
           <StatCards data={data} isPasca={isPasca} />
-          <section className="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
+          <section className="grid grid-cols-1 gap-3 lg:grid-cols-[1.55fr_1fr]">
             <div className="stagger grid content-start gap-3">
               <Ritme data={data} />
               <TodayList data={data} />
@@ -80,7 +80,7 @@ export function BerandaPage() {
             </div>
           </section>
           {!isPasca && (
-            <section className="stagger mt-3 grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
+            <section className="stagger mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
               <WeekCard data={data} />
               <TentirCard data={data} />
               <MoneyCard data={data} />

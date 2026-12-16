@@ -260,7 +260,7 @@ export function MonthlyReview() {
       {data && (
         <>
           <Tiles data={data} />
-          <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+          <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
             <Weeks data={data} />
             <Areas data={data} />
             <Reflection key={month} data={data} />

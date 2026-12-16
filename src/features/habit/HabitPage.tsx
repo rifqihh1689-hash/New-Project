@@ -343,7 +343,7 @@ export function HabitPage() {
         7 hari terakhir. Ketuk kotak untuk mengisi atau membatalkan. Habit hanya bisa diisi mundur 1 hari; yang lebih lama terkunci.
       </p>
       {data && (
-        <div className="mt-4 grid gap-3 xl:grid-cols-[1.3fr_1fr]">
+        <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">
           <HabitCard data={data} />
           <MutabaahCard data={data} />
         </div>

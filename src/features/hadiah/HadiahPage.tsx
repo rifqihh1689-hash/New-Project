@@ -18,7 +18,7 @@ function Summary({ data }: { data: HadiahData }) {
   const { level, tokens, bridge } = data
   const pct = Math.round((level.into / level.need) * 100)
   return (
-    <section className="mt-3 grid gap-3 sm:grid-cols-2">
+    <section className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div className="card">
         <div className="text-xs text-muted">Token hadiah</div>
         <div className="mt-1 flex items-baseline gap-2">
@@ -235,7 +235,7 @@ export function HadiahPage() {
       {data && (
         <>
           <Summary data={data} />
-          <div className="stagger mt-3 grid items-start gap-3 lg:grid-cols-2">
+          <div className="stagger mt-3 grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
             <RewardList data={data} />
             <History data={data} />
           </div>

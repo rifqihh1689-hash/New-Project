@@ -130,7 +130,7 @@ function Shell() {
     <div
       // Lebar sidebar lewat variabel supaya kolom grid & latar ikut berubah saat diciutkan.
       style={{ '--sbw': sidebarCollapsed ? '68px' : '232px' } as CSSProperties}
-      className="min-h-dvh md:grid md:grid-cols-[var(--sbw)_1fr] md:bg-[linear-gradient(to_right,var(--side)_calc(var(--sbw)_-_1px),var(--line)_calc(var(--sbw)_-_1px)_var(--sbw),var(--bg)_var(--sbw))] md:transition-[grid-template-columns] md:duration-300 md:ease-out"
+      className="min-h-dvh md:grid md:grid-cols-[var(--sbw)_minmax(0,1fr)] md:bg-[linear-gradient(to_right,var(--side)_calc(var(--sbw)_-_1px),var(--line)_calc(var(--sbw)_-_1px)_var(--sbw),var(--bg)_var(--sbw))] md:transition-[grid-template-columns] md:duration-300 md:ease-out"
     >
       <Sidebar
         active={route.name}

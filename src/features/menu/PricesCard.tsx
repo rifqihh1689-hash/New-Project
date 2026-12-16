@@ -41,7 +41,7 @@ export function PricesCard({ nutrition }: { nutrition: NutritionSettings }) {
         Cukup diperbarui sebulan sekali (lebih cepat kalau harga ayam/telur naik-turun tajam). Biaya semua menu masak dan daftar belanja
         dihitung dari sini.
       </p>
-      <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
         {nutrition.prices.map((p, i) => {
           const u = displayUnit(p.unit)
           return (

@@ -101,7 +101,7 @@ export function ImportPage() {
       <div className="mx-auto mt-4 grid max-w-3xl gap-3 md:mt-[26px]">
         <section className="card">
           <h2 className="card-title">Dari mana jadwalnya?</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div className="rounded-xl bg-surface-2 p-3.5">
               <div className="font-medium">Screenshot, PDF, catatan</div>
               <p className="mt-1 text-[13px] text-muted">

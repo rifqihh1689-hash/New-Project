@@ -61,7 +61,7 @@ function TaskLists({ data }: { data: MuhasabahData }) {
     })
   }
   return (
-    <section className="mt-3 grid gap-3 lg:grid-cols-2">
+    <section className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
       <div className="card">
         <h2 className="card-title">
           Selesai minggu ini <span className="text-[13px] font-medium text-faint">{data.done.length}</span>
@@ -164,7 +164,7 @@ function Reflection({ data, today }: { data: MuhasabahData; today: string }) {
       <h2 className="card-title">
         Refleksi <span className="text-[13px] font-medium text-faint">15–30 menit, tersimpan otomatis</span>
       </h2>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Field
           label="Apa yang berhasil?"
           initial={r.wins}
@@ -181,7 +181,7 @@ function Reflection({ data, today }: { data: MuhasabahData; today: string }) {
         />
         <Field label="Fokus minggu depan" initial={r.focus} onSave={(v) => save({ focus: v })} rows={3} placeholder="satu kalimat" />
       </div>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         {priorities.map((p, i) => (
           <Field
             key={i}
