@@ -549,15 +549,7 @@ export function LatihanPage() {
             <Recent data={data} />
             <Settings data={data} setEditing={setEditing} />
           </div>
-          <StrengthForm
-            open={form === 'beban'}
-            onClose={() => setForm(null)}
-            today={today}
-            exercises={data.dayStrength.map((s) => s.ex)}
-            allExercises={data.exercises}
-            plans={data.dayStrength.map((s) => s.plan)}
-            day={data.split === 'fullbody' ? undefined : data.programDay}
-          />
+          <StrengthForm open={form === 'beban'} onClose={() => setForm(null)} today={today} data={data} />
           <CatalogSheet
             open={catalog}
             exercises={data.exercises}

@@ -5,7 +5,9 @@ import { db } from '../../db/db'
 import { DEFAULT_EXERCISES } from '../../db/defaults'
 import { resetDatabase } from '../../test/db-utils'
 import type { Exercise } from '../../types'
+import { saveSplit } from '../../db/training'
 import { StrengthForm } from './forms'
+import { loadLatihan } from './data'
 
 beforeEach(resetDatabase)
 
@@ -35,18 +37,20 @@ const EXERCISES = [
   mine('exr_lr', 'Hanging leg raise (beban)', 'inti'),
 ]
 
-function mount() {
+async function mount() {
+  await db.exercises.bulkPut(EXERCISES.filter((e) => e.id.startsWith('exr_')))
+  await saveSplit('atas-bawah')
+  const data = await loadLatihan('2026-12-16', 'Bawah')
   return render(
     <ToastProvider>
-      <StrengthForm open onClose={() => {}} today="2026-12-16" exercises={[]} allExercises={EXERCISES} plans={[]} day="Bawah" />
+      <StrengthForm open onClose={() => {}} today="2026-12-16" data={data} />
     </ToastProvider>,
   )
 }
 
 describe('tempel catatan latihan', () => {
   it('contoh pengguna: pratinjau 5 gerakan yang cocok, lalu simpan jadi satu sesi', async () => {
-    await db.exercises.bulkPut(EXERCISES.filter((e) => e.id.startsWith('exr_')))
-    mount()
+    await mount()
     fireEvent.click(screen.getByRole('tab', { name: 'Tempel catatan' }))
     fireEvent.change(screen.getByLabelText('Catatan latihan'), { target: { value: SAMPLE } })
     const names = [1, 2, 3, 4, 5].map(
@@ -69,7 +73,7 @@ describe('tempel catatan latihan', () => {
   })
 
   it('nama tak dikenal: ditawari gerakan baru dengan grup otot; ikut tersimpan dan dibatalkan saat Urungkan', async () => {
-    mount()
+    await mount()
     fireEvent.click(screen.getByRole('tab', { name: 'Tempel catatan' }))
     fireEvent.change(screen.getByLabelText('Catatan latihan'), { target: { value: 'reverse nordic curl 20 kg 6 reps 2 set' } })
     expect((screen.getByLabelText('Gerakan baris 1') as HTMLSelectElement).value).toBe('__new')
@@ -83,8 +87,8 @@ describe('tempel catatan latihan', () => {
     expect((await db.exercises.toArray()).some((e) => e.name === 'reverse nordic curl')).toBe(false)
   })
 
-  it('baris yang belum lengkap menahan tombol simpan sampai diisi', () => {
-    mount()
+  it('baris yang belum lengkap menahan tombol simpan sampai diisi', async () => {
+    await mount()
     fireEvent.click(screen.getByRole('tab', { name: 'Tempel catatan' }))
     fireEvent.change(screen.getByLabelText('Catatan latihan'), { target: { value: 'leg curl 8 reps 2 set' } })
     expect((screen.getByRole('button', { name: /Simpan sesi/ }) as HTMLButtonElement).disabled).toBe(true)

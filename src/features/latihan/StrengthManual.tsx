@@ -1,0 +1,203 @@
+import { Check, ChevronDown, History, Minus, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { useToast } from '../../components/toast-context'
+import { saveRecap, undoRecap } from '../../db/training'
+import { inDay } from '../../domain/exerciseCatalog'
+import { detectPatientIdentity } from '../../domain/phi'
+import { lastSets, nextSet, plannedSets, sameSets, setsToSave, type SetRow } from '../../domain/recap'
+import { formatNumber } from '../../lib/format'
+import type { Exercise, StrengthEntry } from '../../types'
+import type { LatihanData } from './data'
+
+type StrengthItem = LatihanData['strength'][number]
+
+interface Row {
+  item: StrengthItem
+  on: boolean
+  sets: SetRow[]
+  /** Set dari resep (kosong = tidak ada resep, mis. gerakan belum pernah dicatat). */
+  planned: SetRow[]
+  open: boolean
+}
+
+const kgText = (n: number) => `${formatNumber(n, 2)} kg`
+
+function emptySets(ex: Exercise): SetRow[] {
+  return Array.from({ length: ex.sets }, () => ({ kg: 0, reps: ex.repMin, done: false, warmup: false }))
+}
+
+/** Gerakan yang tercatat di sesi beban terakhir dengan hari program yang sama. */
+function lastSameDayIds(data: LatihanData, day: string | undefined): Set<string> | null {
+  const w = [...data.workouts]
+    .filter((x) => x.kind === 'beban' && x.entries.length && (day ? x.day === day : true))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+    .pop()
+  return w ? new Set(w.entries.map((e) => e.exerciseId)) : null
+}
+
+function initRows(data: LatihanData, day: string | undefined): Row[] {
+  const recent = lastSameDayIds(data, day)
+  return data.strength
+    .filter((s) => inDay(s.ex, data.split, day ?? data.programDay))
+    .map((item) => {
+      const planned = plannedSets(item.plan, item.history[item.history.length - 1])
+      const usable = item.plan.action !== 'lewati' && planned.length > 0
+      const on = usable && (recent ? recent.has(item.ex.id) : item.plan.action !== 'mulai' || item.ex.id === '#ex:bench')
+      return { item, on, sets: planned.length ? planned : emptySets(item.ex), planned, open: false }
+    })
+}
+
+/** "3×10 · 54 kg" bila seragam, selain itu daftar set. */
+function summary(sets: SetRow[]): string {
+  const done = sets.filter((s) => s.done && s.reps > 0)
+  if (!done.length) return 'belum diisi'
+  const first = done[0]
+  if (done.every((s) => s.kg === first.kg && s.reps === first.reps)) return `${done.length}×${first.reps} · ${kgText(first.kg)}`
+  return done.map((s) => `${formatNumber(s.kg, 2)}×${s.reps}`).join(', ')
+}
+
+/** Rekap manual: terisi dari resep ("sesuai rencana"), cukup ubah yang berbeda. */
+export function StrengthManual({ data, date, day, onClose }: { data: LatihanData; date: string; day?: string; onClose: () => void }) {
+  const toast = useToast()
+  const [rows, setRows] = useState<Row[]>(() => initRows(data, day))
+  const [note, setNote] = useState('')
+  const update = (i: number, change: Partial<Row>) => setRows((list) => list.map((r, j) => (j === i ? { ...r, ...change } : r)))
+  const setSet = (i: number, k: number, change: Partial<SetRow>) =>
+    update(i, { sets: rows[i].sets.map((s, j) => (j === k ? { ...s, ...change, done: change.done ?? true } : s)) })
+  const num = (v: string) => Number(v.replace(',', '.')) || 0
+  const lastOf = (r: Row) => r.item.history[r.item.history.length - 1]
+  const copyLast = (i: number) => {
+    const sets = lastSets(lastOf(rows[i]))
+    if (sets.length) update(i, { on: true, sets })
+  }
+  const allLast = () => setRows((list) => list.map((r) => (r.on && lastOf(r) ? { ...r, sets: lastSets(lastOf(r)) } : r)))
+  const phi = note.trim() ? detectPatientIdentity(note) : null
+  const entries: StrengthEntry[] = rows
+    .filter((r) => r.on)
+    .map((r) => ({ exerciseId: r.item.ex.id, sets: setsToSave(r.sets) }))
+    .filter((e) => e.sets.length)
+  const save = async () => {
+    const out = await saveRecap({ date, day, note, entries, created: [] })
+    toast({
+      message: `Sesi beban tersimpan${out.saved.habit ? ` · habit "${out.saved.habit}" dicentang` : ''}.`,
+      action: { label: 'Urungkan', onClick: () => void undoRecap(out) },
+    })
+    onClose()
+  }
+  const onCount = rows.filter((r) => r.on).length
+  return (
+    <div className="grid gap-3">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span>
+          {onCount} dari {rows.length} gerakan dipakai
+        </span>
+        <button type="button" className="btn-ghost ml-auto border border-line py-1 text-[13px]" onClick={allLast} disabled={!onCount}>
+          <History size={14} aria-hidden="true" /> Sama seperti terakhir
+        </button>
+      </div>
+      {rows.map((r, i) => {
+        const asPlanned = r.on && r.planned.length > 0 && sameSets(r.sets, r.planned)
+        return (
+          <div key={r.item.ex.id} className={`rounded-xl border border-line p-3 ${r.on ? '' : 'opacity-60'}`}>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-current"
+                checked={r.on}
+                onChange={(e) => update(i, { on: e.target.checked, open: e.target.checked ? r.open : false })}
+                aria-label={`Pakai ${r.item.ex.name}`}
+              />
+              <button
+                type="button"
+                className="flex min-w-0 flex-1 items-baseline gap-2 text-left"
+                onClick={() => update(i, { open: !r.open, on: true })}
+                aria-expanded={r.open}
+              >
+                <span className="truncate font-medium">{r.item.ex.name}</span>
+                <span className="ml-auto shrink-0 text-xs tabular-nums text-muted">{r.on ? summary(r.sets) : 'tidak dipakai'}</span>
+                <ChevronDown
+                  size={15}
+                  className={`shrink-0 text-faint transition-transform ${r.open ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+            {r.on && (
+              <p className={`mt-1 pl-6 text-xs ${asPlanned ? 'text-uang' : 'text-faint'}`}>
+                {asPlanned ? (
+                  <>
+                    <Check size={12} className="mr-1 inline" aria-hidden="true" />
+                    sesuai rencana
+                  </>
+                ) : r.planned.length ? (
+                  'diubah dari rencana'
+                ) : (
+                  'isi beban & rep'
+                )}
+              </p>
+            )}
+            {r.on && r.open && (
+              <>
+                <div className="mt-2 grid gap-1.5">
+                  {r.sets.map((s, k) => (
+                    <div key={k} className="flex items-center gap-2 text-[13px]">
+                      <span className="w-10 text-xs text-muted">Set {k + 1}</span>
+                      <input
+                        className="field w-20 py-1.5 text-right"
+                        inputMode="decimal"
+                        value={s.kg || ''}
+                        onChange={(e) => setSet(i, k, { kg: num(e.target.value) })}
+                        aria-label={`${r.item.ex.name} set ${k + 1} beban kg`}
+                      />
+                      <span className="text-xs text-muted">kg ×</span>
+                      <input
+                        className="field w-16 py-1.5 text-right"
+                        inputMode="numeric"
+                        value={s.reps || ''}
+                        onChange={(e) => setSet(i, k, { reps: Math.round(num(e.target.value)) })}
+                        aria-label={`${r.item.ex.name} set ${k + 1} repetisi`}
+                      />
+                      <span className="text-xs text-muted">rep</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn-ghost p-1.5"
+                    onClick={() => update(i, { sets: [...r.sets, nextSet(r.sets[r.sets.length - 1])] })}
+                    aria-label="Tambah set"
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost p-1.5"
+                    disabled={r.sets.length <= 1}
+                    onClick={() => update(i, { sets: r.sets.slice(0, -1) })}
+                    aria-label="Kurangi set"
+                  >
+                    <Minus size={15} aria-hidden="true" />
+                  </button>
+                  {lastOf(r) && (
+                    <button type="button" className="btn-ghost ml-auto border border-line px-2 py-1 text-xs" onClick={() => copyLast(i)}>
+                      <History size={13} aria-hidden="true" /> terakhir
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )
+      })}
+      <label>
+        <span className="label">Catatan (opsional)</span>
+        <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="mis. bahu agak kaku" maxLength={200} />
+        {phi && <span className="mt-1 block text-xs text-danger">Mirip identitas pasien ({phi}).</span>}
+      </label>
+      <button type="button" className="btn-primary w-full py-3" disabled={!entries.length || !!phi} onClick={() => void save()}>
+        Simpan sesi{entries.length ? ` (${entries.length} gerakan)` : ''}
+      </button>
+    </div>
+  )
+}
