@@ -6,6 +6,7 @@ import { saveWorkout, undoWorkout } from '../../db/training'
 import { detectPatientIdentity } from '../../domain/phi'
 import { FEEL_LABELS, formatDuration, parseDuration, typeDuration, type Prescription } from '../../domain/training'
 import { isValidISODate } from '../../domain/time'
+import { PasteRecap } from './PasteRecap'
 import type { Exercise, Feel, RunType, StrengthEntry, StrengthSet } from '../../types'
 
 const FEELS: Feel[] = ['ringan', 'pas', 'berat']
@@ -31,18 +32,30 @@ export function StrengthForm({
   exercises,
   plans,
   day,
+  allExercises,
 }: {
   open: boolean
   onClose: () => void
   today: string
   exercises: Exercise[]
+  /** Semua gerakan (untuk mencocokkan nama saat tempel catatan); bawaan = `exercises`. */
+  allExercises?: Exercise[]
   plans: Prescription[]
   /** Hari program (mis. "Atas"); disimpan supaya hari berikutnya bergiliran. */
   day?: string
 }) {
   return (
     <Sheet open={open} title={day ? `Catat sesi beban · ${day}` : 'Catat sesi beban'} onClose={onClose}>
-      {open && <StrengthBody onClose={onClose} today={today} exercises={exercises} plans={plans} day={day} />}
+      {open && (
+        <StrengthBody
+          onClose={onClose}
+          today={today}
+          exercises={exercises}
+          allExercises={allExercises ?? exercises}
+          plans={plans}
+          day={day}
+        />
+      )}
     </Sheet>
   )
 }
@@ -51,16 +64,19 @@ function StrengthBody({
   onClose,
   today,
   exercises,
+  allExercises,
   plans,
   day,
 }: {
   onClose: () => void
   today: string
   exercises: Exercise[]
+  allExercises: Exercise[]
   plans: Prescription[]
   day?: string
 }) {
   const toast = useToast()
+  const [mode, setMode] = useState<'manual' | 'tempel'>('manual')
   const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   const [rows, setRows] = useState<Row[]>(() =>
@@ -108,93 +124,129 @@ function StrengthBody({
         Tanggal
         <input className="field mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
-      {rows.map((r, i) => (
-        <div key={r.ex.id} className={`rounded-xl border border-line p-3 ${r.on ? '' : 'opacity-60'}`}>
-          <label className="flex items-center gap-2 font-medium">
-            <input type="checkbox" className="size-4 accent-current" checked={r.on} onChange={(e) => update(i, { on: e.target.checked })} />
-            {r.ex.name}
-            <span className="ml-auto text-xs font-normal text-faint">
-              {r.ex.sets}×{r.ex.repMin}–{r.ex.repMax}
-            </span>
-          </label>
-          {r.on && (
-            <>
-              <div className="mt-2 grid gap-1.5">
-                {r.sets.map((s, k) => (
-                  <div key={k} className="flex items-center gap-2 text-[13px]">
-                    <span className="w-10 text-xs text-muted">Set {k + 1}</span>
-                    <input
-                      className="field w-20 py-1.5 text-right"
-                      inputMode="decimal"
-                      value={s.kg || ''}
-                      onChange={(e) => setSet(i, k, { kg: num(e.target.value) })}
-                      aria-label={`${r.ex.name} set ${k + 1} beban kg`}
-                    />
-                    <span className="text-xs text-muted">kg ×</span>
-                    <input
-                      className="field w-16 py-1.5 text-right"
-                      inputMode="numeric"
-                      value={s.reps || ''}
-                      onChange={(e) => setSet(i, k, { reps: Math.round(num(e.target.value)) })}
-                      aria-label={`${r.ex.name} set ${k + 1} repetisi`}
-                    />
-                    <span className="text-xs text-muted">rep</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className="btn-ghost p-1.5"
-                  onClick={() => update(i, { sets: [...r.sets, { ...r.sets[r.sets.length - 1] }] })}
-                  aria-label="Tambah set"
-                >
-                  <Plus size={15} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost p-1.5"
-                  disabled={r.sets.length <= 1}
-                  onClick={() => update(i, { sets: r.sets.slice(0, -1) })}
-                  aria-label="Kurangi set"
-                >
-                  <Minus size={15} aria-hidden="true" />
-                </button>
-                <div
-                  role="radiogroup"
-                  aria-label={`Rasa set terakhir ${r.ex.name}`}
-                  className="ml-auto flex rounded-full bg-surface-2 p-[3px]"
-                >
-                  {FEELS.map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      role="radio"
-                      aria-checked={r.feel === f}
-                      title={FEEL_LABELS[f]}
-                      onClick={() => update(i, { feel: f })}
-                      className={`rounded-full px-2.5 py-1 text-xs ${r.feel === f ? 'bg-surface text-text shadow-sm' : 'text-muted'}`}
-                    >
-                      {f}
-                    </button>
+      <div role="tablist" aria-label="Cara mencatat" className="flex rounded-full bg-surface-2 p-[3px]">
+        {(
+          [
+            ['manual', 'Isi manual'],
+            ['tempel', 'Tempel catatan'],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={mode === v}
+            onClick={() => setMode(v)}
+            className={`flex-1 rounded-full px-3 py-1.5 text-[13px] ${mode === v ? 'bg-surface text-text shadow-sm' : 'text-muted'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mode === 'tempel' && <PasteRecap exercises={allExercises} date={isValidISODate(date) ? date : today} day={day} onClose={onClose} />}
+      {mode === 'manual' &&
+        rows.map((r, i) => (
+          <div key={r.ex.id} className={`rounded-xl border border-line p-3 ${r.on ? '' : 'opacity-60'}`}>
+            <label className="flex items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                className="size-4 accent-current"
+                checked={r.on}
+                onChange={(e) => update(i, { on: e.target.checked })}
+              />
+              {r.ex.name}
+              <span className="ml-auto text-xs font-normal text-faint">
+                {r.ex.sets}×{r.ex.repMin}–{r.ex.repMax}
+              </span>
+            </label>
+            {r.on && (
+              <>
+                <div className="mt-2 grid gap-1.5">
+                  {r.sets.map((s, k) => (
+                    <div key={k} className="flex items-center gap-2 text-[13px]">
+                      <span className="w-10 text-xs text-muted">Set {k + 1}</span>
+                      <input
+                        className="field w-20 py-1.5 text-right"
+                        inputMode="decimal"
+                        value={s.kg || ''}
+                        onChange={(e) => setSet(i, k, { kg: num(e.target.value) })}
+                        aria-label={`${r.ex.name} set ${k + 1} beban kg`}
+                      />
+                      <span className="text-xs text-muted">kg ×</span>
+                      <input
+                        className="field w-16 py-1.5 text-right"
+                        inputMode="numeric"
+                        value={s.reps || ''}
+                        onChange={(e) => setSet(i, k, { reps: Math.round(num(e.target.value)) })}
+                        aria-label={`${r.ex.name} set ${k + 1} repetisi`}
+                      />
+                      <span className="text-xs text-muted">rep</span>
+                    </div>
                   ))}
                 </div>
-              </div>
-            </>
-          )}
-        </div>
-      ))}
-      <label>
-        <span className="label">Catatan (opsional)</span>
-        <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="mis. bahu agak kaku" maxLength={200} />
-        {phi && <span className="mt-1 block text-xs text-danger">Mirip identitas pasien ({phi}).</span>}
-      </label>
-      <p className="text-xs text-faint">
-        Rasa = sisa repetisi di set terakhir: ringan (≥3), pas (±2), berat (0–1). Dipakai untuk menentukan kapan beban naik.
-      </p>
-      <button type="button" className="btn-primary w-full py-3" disabled={!chosen.length || !!phi} onClick={() => void save()}>
-        Simpan sesi
-      </button>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="btn-ghost p-1.5"
+                    onClick={() => update(i, { sets: [...r.sets, { ...r.sets[r.sets.length - 1] }] })}
+                    aria-label="Tambah set"
+                  >
+                    <Plus size={15} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost p-1.5"
+                    disabled={r.sets.length <= 1}
+                    onClick={() => update(i, { sets: r.sets.slice(0, -1) })}
+                    aria-label="Kurangi set"
+                  >
+                    <Minus size={15} aria-hidden="true" />
+                  </button>
+                  <div
+                    role="radiogroup"
+                    aria-label={`Rasa set terakhir ${r.ex.name}`}
+                    className="ml-auto flex rounded-full bg-surface-2 p-[3px]"
+                  >
+                    {FEELS.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        role="radio"
+                        aria-checked={r.feel === f}
+                        title={FEEL_LABELS[f]}
+                        onClick={() => update(i, { feel: f })}
+                        className={`rounded-full px-2.5 py-1 text-xs ${r.feel === f ? 'bg-surface text-text shadow-sm' : 'text-muted'}`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+      {mode === 'manual' && (
+        <>
+          <label>
+            <span className="label">Catatan (opsional)</span>
+            <input
+              className="field"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="mis. bahu agak kaku"
+              maxLength={200}
+            />
+            {phi && <span className="mt-1 block text-xs text-danger">Mirip identitas pasien ({phi}).</span>}
+          </label>
+          <p className="text-xs text-faint">
+            Rasa = sisa repetisi di set terakhir: ringan (≥3), pas (±2), berat (0–1). Dipakai untuk menentukan kapan beban naik.
+          </p>
+          <button type="button" className="btn-primary w-full py-3" disabled={!chosen.length || !!phi} onClick={() => void save()}>
+            Simpan sesi
+          </button>
+        </>
+      )}
     </div>
   )
 }

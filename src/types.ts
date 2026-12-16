@@ -571,6 +571,8 @@ export interface StrengthEntry {
   sets: StrengthSet[]
   /** Rasa set terakhir: ringan (sisa ≥ 3 rep), pas (sisa ±2), berat (sisa 0–1). */
   feel?: Feel
+  /** Beban tercatat per sisi (mis. single leg press); hanya label, perhitungan sama. */
+  perSide?: boolean
 }
 
 export type RunType = 'easy' | 'long' | 'kualitas' | 'tes'

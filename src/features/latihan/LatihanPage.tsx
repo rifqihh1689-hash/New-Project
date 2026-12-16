@@ -554,6 +554,7 @@ export function LatihanPage() {
             onClose={() => setForm(null)}
             today={today}
             exercises={data.dayStrength.map((s) => s.ex)}
+            allExercises={data.exercises}
             plans={data.dayStrength.map((s) => s.plan)}
             day={data.split === 'fullbody' ? undefined : data.programDay}
           />
