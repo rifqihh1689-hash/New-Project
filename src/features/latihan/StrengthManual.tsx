@@ -4,7 +4,7 @@ import { useToast } from '../../components/toast-context'
 import { saveRecap, undoRecap } from '../../db/training'
 import { inDay } from '../../domain/exerciseCatalog'
 import { detectPatientIdentity } from '../../domain/phi'
-import { lastSets, nextSet, plannedSets, sameSets, setsToSave, type SetRow } from '../../domain/recap'
+import { carryKg, lastSets, nextSet, plannedSets, sameSets, setsToSave, stepKg, type SetRow } from '../../domain/recap'
 import { formatNumber } from '../../lib/format'
 import type { Exercise, StrengthEntry } from '../../types'
 import type { LatihanData } from './data'
@@ -64,7 +64,6 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
   const update = (i: number, change: Partial<Row>) => setRows((list) => list.map((r, j) => (j === i ? { ...r, ...change } : r)))
   const setSet = (i: number, k: number, change: Partial<SetRow>) =>
     update(i, { sets: rows[i].sets.map((s, j) => (j === k ? { ...s, ...change, done: change.done ?? true } : s)) })
-  const num = (v: string) => Number(v.replace(',', '.')) || 0
   const lastOf = (r: Row) => r.item.history[r.item.history.length - 1]
   const copyLast = (i: number) => {
     const sets = lastSets(lastOf(rows[i]))
@@ -139,27 +138,37 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
             {r.on && r.open && (
               <>
                 <div className="mt-2 grid gap-1.5">
-                  {r.sets.map((s, k) => (
-                    <div key={k} className="flex items-center gap-2 text-[13px]">
-                      <span className="w-10 text-xs text-muted">Set {k + 1}</span>
-                      <input
-                        className="field w-20 py-1.5 text-right"
-                        inputMode="decimal"
-                        value={s.kg || ''}
-                        onChange={(e) => setSet(i, k, { kg: num(e.target.value) })}
-                        aria-label={`${r.item.ex.name} set ${k + 1} beban kg`}
-                      />
-                      <span className="text-xs text-muted">kg ×</span>
-                      <input
-                        className="field w-16 py-1.5 text-right"
-                        inputMode="numeric"
-                        value={s.reps || ''}
-                        onChange={(e) => setSet(i, k, { reps: Math.round(num(e.target.value)) })}
-                        aria-label={`${r.item.ex.name} set ${k + 1} repetisi`}
-                      />
-                      <span className="text-xs text-muted">rep</span>
-                    </div>
-                  ))}
+                  {r.sets.map((s, k) => {
+                    const name = `${r.item.ex.name} set ${k + 1}`
+                    return (
+                      <div key={k} className="flex items-center gap-1.5 text-[13px]">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={s.done}
+                          aria-label={`${name} selesai`}
+                          onClick={() => update(i, { sets: r.sets.map((x, j) => (j === k ? { ...x, done: !x.done } : x)) })}
+                          className={`grid size-7 shrink-0 place-items-center rounded-full border ${s.done ? 'border-transparent bg-ok text-bg' : 'border-line text-faint'}`}
+                        >
+                          <Check size={14} aria-hidden="true" />
+                        </button>
+                        <Stepper
+                          label={`${name} beban kg`}
+                          value={s.kg}
+                          width="w-[4.5rem]"
+                          onChange={(kg) => update(i, { sets: carryKg(r.sets, k, kg) })}
+                        />
+                        <span className="text-xs text-muted">×</span>
+                        <Stepper
+                          label={`${name} repetisi`}
+                          value={s.reps}
+                          width="w-12"
+                          integer
+                          onChange={(reps) => setSet(i, k, { reps })}
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
@@ -199,5 +208,42 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
         Simpan sesi{entries.length ? ` (${entries.length} gerakan)` : ''}
       </button>
     </div>
+  )
+}
+
+/** Isian angka dengan tombol − / + (beban ±2,5 kg, rep ±1). Mengetik langsung tetap bisa. */
+function Stepper({
+  label,
+  value,
+  width,
+  integer,
+  onChange,
+}: {
+  label: string
+  value: number
+  width: string
+  integer?: boolean
+  onChange: (v: number) => void
+}) {
+  const bump = (dir: 1 | -1) => onChange(integer ? Math.max(0, value + dir) : stepKg(value, dir))
+  return (
+    <span className="flex items-center">
+      <button type="button" className="btn-ghost p-1" onClick={() => bump(-1)} aria-label={`Kurangi ${label}`}>
+        <Minus size={14} aria-hidden="true" />
+      </button>
+      <input
+        className={`field ${width} px-1 py-1.5 text-center tabular-nums`}
+        inputMode={integer ? 'numeric' : 'decimal'}
+        value={value || ''}
+        onChange={(e) => {
+          const n = Number(e.target.value.replace(',', '.')) || 0
+          onChange(integer ? Math.round(n) : n)
+        }}
+        aria-label={label}
+      />
+      <button type="button" className="btn-ghost p-1" onClick={() => bump(1)} aria-label={`Tambah ${label}`}>
+        <Plus size={14} aria-hidden="true" />
+      </button>
+    </span>
   )
 }

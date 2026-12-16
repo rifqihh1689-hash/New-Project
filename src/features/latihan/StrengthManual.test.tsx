@@ -78,4 +78,25 @@ describe('rekap manual terisi dari rencana', () => {
     expect(within(card).getByText(/3×8 · 60 kg/)).toBeTruthy()
     expect(within(card).getByText('diubah dari rencana')).toBeTruthy()
   })
+
+  it('input cepat: stepper ±2,5 kg, beban terbawa ke set berikutnya, set tak dicentang tidak disimpan', async () => {
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: /Sama seperti terakhir/ }))
+    // buka Bench
+    fireEvent.click(screen.getByText('Bench press'))
+    const kg = (k: number) => screen.getByLabelText(`Bench press set ${k} beban kg`) as HTMLInputElement
+    fireEvent.click(screen.getAllByLabelText('Tambah Bench press set 1 beban kg')[0])
+    expect(kg(1).value).toBe('62.5')
+    // set 2 & 3 sudah tercentang (dari "terakhir"), jadi tidak ikut terbawa
+    expect(kg(2).value).toBe('60')
+    // set tak dicentang tidak disimpan
+    fireEvent.click(screen.getByLabelText('Bench press set 3 selesai'))
+    fireEvent.click(screen.getByRole('button', { name: /Simpan sesi/ }))
+    await waitFor(async () => expect(await db.workouts.count()).toBe(3))
+    const bench = (await db.workouts.toArray()).find((x) => x.date === TODAY)!.entries.find((e) => e.exerciseId === '#ex:bench')!
+    expect(bench.sets).toEqual([
+      { kg: 62.5, reps: 8 },
+      { kg: 60, reps: 8 },
+    ])
+  })
 })
