@@ -331,6 +331,7 @@ Makan & belanja dan impor jadwal dikerjakan lebih awal (saat Fase 1) karena dimi
 | Muhasabah bulanan: XP/lolos/tidur/jaga (dibanding bulan lalu bila bulan selesai), tren per minggu + tidur vs minggu berat jaga, per bidang (peran, habit, mutaba'ah, tentir, uang, dana jembatan, utang, latihan), refleksi + 3 prioritas bulan depan (tampil di Beranda), salin ringkasan untuk Claude, selesai mulai tgl 25 tanpa XP | selesai |
 | Pengingat push: check-in malam & jam tidur pagi (push kosong), jadwal 30 menit sebelum latihan / tugas berjam / agenda (isi terenkripsi RFC 8291, digabung bila bersamaan), dikirim cron Worker tiap 15 menit, diam saat jaga & pasca | selesai |
 | Tugas berjam: jam mulai/selesai (bawaan 30 menit), masuk jadwal terpadu + bentrok, jam di daftar tugas, lewat usulan Claude (`tugas`/`ubah` dengan jam & sampai) | selesai |
+| Catat lewat chat Claude (item `harian`, langsung tercatat, bisa diurungkan): tidur, qailulah, habit, mutaba'ah, mood, jam pulang / selesai tentir / mau tidur / bangun, tugas selesai, lari, rekap beban; latihan yang sama tidak tercatat dua kali | selesai |
 | Dibuka bertahap | belum |
 | Sistem game v2 (kampanye, 6 stat, quest pilihan, boss, koin, pencapaian, mode fokus) | belum; yang ada baru level, XP, streak, pengali, Raid |
 | Uang: transaksi, ringkasan bulanan, anggaran (aman/hampir habis/lewat, salin bulan lalu), berulang (mengejar bulan terlewat), dana jembatan & tabungan, utang, kategori, Catat cepat Uang, impor backup Dompetku | selesai (v1) |

@@ -56,3 +56,54 @@ describe('catatan harian dari Claude', () => {
     expect((await db.habitLogs.get(privateId.habitLog(habit.id, D)))?.done).toBe(true)
   })
 })
+
+describe('catat lewat chat: jam, tugas, latihan', () => {
+  it('jam checkpoint, tugas selesai, lari, dan beban tercatat; diurungkan kembali seperti semula', async () => {
+    const { addTask, setMarks } = await import('./daily')
+    await setMarks('2026-12-06', { tidur: '23.10' })
+    const soal = await addTask({ title: 'Soal 40 bank UKMPPD', date: D, roleId: '#role:ukmppd' })
+    const kos = await addTask({ title: 'Bayar kos', date: D, roleId: '#role:uang' })
+    const p = await addProposal('Catatan', [
+      {
+        jenis: 'harian',
+        tanggal: D,
+        bangun: '03.55',
+        pulang: '15.20',
+        tentir_selesai: '2100',
+        tugas_selesai: ['soal 40', 'Laporan jaga'],
+        lari: '3 km 21:40 santai',
+        beban: 'bench press 60 kg 5 reps 3 set, squat 80 kg 5 reps 3 set',
+        hari_program: 'Atas',
+      },
+    ])
+    await db.proposals.update(p.id, { auto: true })
+    await autoApplyProposals(D)
+
+    const day = await db.days.get(privateId.day(D))
+    expect(day?.marks).toEqual({ bangun: '03.55', pulang: '15.20', tentirSelesai: '21.00' })
+    expect(day?.sleepNight).toBe(4.75) // 23.10 → 03.55, dibulatkan 15 menit
+    expect((await db.tasks.get(soal.id))?.done).toBe(true)
+    expect((await db.tasks.get(kos.id))?.done).toBe(false)
+    expect((await db.proposals.get(p.id))?.result).toMatch(/tidak dikenali: Laporan jaga/)
+    const workouts = await db.workouts.where('date').equals(D).toArray()
+    expect(workouts.find((w) => w.kind === 'lari')?.run).toEqual({ km: 3, sec: 1300, type: 'easy' })
+    const beban = workouts.find((w) => w.kind === 'beban')!
+    expect(beban.day).toBe('Atas')
+    expect(beban.entries.map((e) => e.sets.length)).toEqual([3, 3])
+    expect(beban.entries[0].sets[0]).toEqual({ kg: 60, reps: 5 })
+
+    await undoAutoProposal(p.id)
+    expect((await db.days.get(privateId.day(D)))?.marks).toBeUndefined()
+    expect((await db.tasks.get(soal.id))?.done).toBe(false)
+    expect(await db.workouts.where('date').equals(D).count()).toBe(0)
+  })
+
+  it('latihan yang sama dikirim dua kali tidak tercatat dua kali', async () => {
+    for (const n of [1, 2]) {
+      const p = await addProposal(`Lari ${n}`, [{ jenis: 'harian', tanggal: D, lari: '5 km 32 menit' }])
+      await db.proposals.update(p.id, { auto: true })
+      await autoApplyProposals(D)
+    }
+    expect(await db.workouts.where('date').equals(D).count()).toBe(1)
+  })
+})

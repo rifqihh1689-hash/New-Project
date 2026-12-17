@@ -14,6 +14,7 @@ import type {
   MealSlot,
   PlannedWorkout,
   RitmeSlot,
+  RunLog,
   RunType,
   Task,
   TransactionType,
@@ -29,6 +30,8 @@ import { detectPatientIdentity } from './phi'
 import { guessRole, matchRole, type RoleRef } from './quickCapture'
 import { normalizeClock } from './ritme'
 import { plannedTitle } from './schedule'
+import { formatDuration, parseDuration as parseRunDuration } from './training'
+import { parseWorkoutText } from './workoutParse'
 import { addDays, formatDateLong, formatDateShort, isValidISODate, MONTH_NAMES, parseClock } from './time'
 
 export type ImportKind =
@@ -245,6 +248,13 @@ export type ImportItem =
       mutabaah?: string[]
       mood?: 1 | 2 | 3
       note?: string
+      /** Jam nyata checkpoint (sama dengan tombol Selesai stase / Selesai tentir / Mau tidur / Bangun). */
+      marks?: Partial<Record<'pulang' | 'tentirSelesai' | 'tidur' | 'bangun', string>>
+      /** Judul tugas di tanggal itu yang ditandai selesai. */
+      tasksDone?: string[]
+      run?: RunLog
+      /** Rekap beban dalam teks (diurai seperti "Tempel catatan" di Latihan). */
+      strength?: { text: string; day?: string }
     }
   /** Sesi latihan yang diberi hari & jam (masuk jadwal terpadu). */
   | {
@@ -368,6 +378,20 @@ const COLUMN_ALIASES: Record<string, string> = {
   ibadah: 'mutabaah',
   mood: 'mood',
   suasana_hati: 'mood',
+  jam_pulang: 'pulang',
+  selesai_stase: 'pulang',
+  tentir_selesai: 'tentir_selesai',
+  selesai_tentir: 'tentir_selesai',
+  jam_tidur: 'jam_tidur',
+  mau_tidur: 'jam_tidur',
+  bangun: 'bangun',
+  jam_bangun: 'bangun',
+  tugas_selesai: 'tugas_selesai',
+  selesai_tugas: 'tugas_selesai',
+  lari: 'lari',
+  beban: 'beban',
+  rekap_beban: 'beban',
+  hari_program: 'hari_program',
   perasaan: 'mood',
   keterangan: 'catatan',
   detail: 'catatan',
@@ -1086,6 +1110,25 @@ export function parseMood(v: string): 1 | 2 | 3 | null {
   return null
 }
 
+/** "3 km 21:40" / "5,2 km 32 menit santai" → log lari; teks galat bila tidak lengkap. */
+export function parseRunText(v: string): RunLog | string {
+  const km = Number(/(\d+(?:[.,]\d+)?)\s*km/i.exec(v)?.[1]?.replace(',', '.'))
+  if (!(km > 0 && km < 100)) return `Lari "${v}" butuh jarak (contoh "3 km 21:40").`
+  const clock = /(\d{1,2}:\d{2}(?::\d{2})?)/.exec(v)?.[1]
+  const minutes = /(\d+(?:[.,]\d+)?)\s*(?:menit|mnt|min)\b/i.exec(v)?.[1]
+  const sec = clock ? parseRunDuration(clock) : minutes ? Math.round(Number(minutes.replace(',', '.')) * 60) : null
+  if (!sec || sec < km * 150 || sec > km * 1200)
+    return `Lari "${v}" butuh waktu yang masuk akal (contoh "3 km 21:40" atau "5 km 32 menit").`
+  const type: RunType = /tes\b|time\s*trial/i.test(v)
+    ? 'tes'
+    : /kualitas|tempo|interval|cepat/i.test(v)
+      ? 'kualitas'
+      : /panjang|long/i.test(v)
+        ? 'long'
+        : 'easy'
+  return { km, sec, type }
+}
+
 // ---------- Baris → item ----------
 
 function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?: string } {
@@ -1293,8 +1336,42 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       const habits = list(r.habit_list)
       const mutabaah = list(r.mutabaah)
       const note = (r.catatan ?? '').trim().slice(0, 200)
-      if (sleepNight == null && nap == null && !habits.length && !mutabaah.length && !mood && !note)
-        return { error: 'Catatan harian kosong: isi minimal tidur, qailulah, habit, mutabaah, mood, atau catatan.' }
+      const marks: NonNullable<Extract<ImportItem, { kind: 'harian' }>['marks']> = {}
+      const MARKS = [
+        ['pulang', 'pulang', 'Jam pulang'],
+        ['tentir_selesai', 'tentirSelesai', 'Jam selesai tentir'],
+        ['jam_tidur', 'tidur', 'Jam tidur'],
+        ['bangun', 'bangun', 'Jam bangun'],
+      ] as const
+      for (const [col, key, label] of MARKS) {
+        if (!r[col]) continue
+        const clock = normalizeClock(r[col])
+        if (!clock) return { error: `${label} "${r[col]}" tidak dikenali (contoh 15.20).` }
+        marks[key] = clock
+      }
+      const tasksDone = list(r.tugas_selesai)
+      let run: RunLog | undefined
+      if (r.lari) {
+        const parsed = parseRunText(r.lari)
+        if (typeof parsed === 'string') return { error: parsed }
+        run = parsed
+      }
+      let strength: { text: string; day?: string } | undefined
+      if (r.beban) {
+        const text = r.beban.trim().slice(0, 1000)
+        const lines = parseWorkoutText(text)
+        if (!lines.length) return { error: `Rekap beban "${text}" tidak terbaca (contoh "bench press 60 kg 5 reps 3 set").` }
+        const bad = lines.filter((l) => l.reps == null || (l.kg == null && !l.bodyweight))
+        if (bad.length) return { error: `Rekap beban belum lengkap (butuh kg & rep): ${bad.map((l) => `"${l.raw}"`).join(', ')}.` }
+        const day = ['Semua', 'Atas', 'Bawah', 'Push', 'Pull', 'Kaki'].find((d) => normKey(d) === normKey(r.hari_program ?? ''))
+        strength = { text, ...(day ? { day } : {}) }
+      }
+      const logged = Object.keys(marks).length || tasksDone.length || run || strength
+      if (sleepNight == null && nap == null && !habits.length && !mutabaah.length && !mood && !note && !logged)
+        return {
+          error:
+            'Catatan harian kosong: isi minimal tidur, qailulah, habit, mutabaah, mood, catatan, jam pulang/tentir/tidur/bangun, tugas_selesai, lari, atau beban.',
+        }
       return {
         items: [
           {
@@ -1306,6 +1383,10 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
             ...(mutabaah.length ? { mutabaah } : {}),
             ...(mood ? { mood } : {}),
             ...(note ? { note } : {}),
+            ...(Object.keys(marks).length ? { marks } : {}),
+            ...(tasksDone.length ? { tasksDone } : {}),
+            ...(run ? { run } : {}),
+            ...(strength ? { strength } : {}),
           },
         ],
       }
@@ -1498,6 +1579,13 @@ export function describeItem(
         item.habits?.length && item.habits.join(', '),
         item.mutabaah?.length && item.mutabaah.join(', '),
         item.mood && `suasana ${['berat', 'biasa', 'baik'][item.mood - 1]}`,
+        item.marks?.pulang && `pulang ${item.marks.pulang}`,
+        item.marks?.tentirSelesai && `tentir selesai ${item.marks.tentirSelesai}`,
+        item.marks?.tidur && `mau tidur ${item.marks.tidur}`,
+        item.marks?.bangun && `bangun ${item.marks.bangun}`,
+        item.tasksDone?.length && `tugas selesai: ${item.tasksDone.join(', ')}`,
+        item.run && `lari ${String(item.run.km).replace('.', ',')} km ${formatDuration(item.run.sec)}`,
+        item.strength && `beban${item.strength.day ? ` ${item.strength.day}` : ''}: ${item.strength.text}`,
       ]
         .filter(Boolean)
         .join(' · ')

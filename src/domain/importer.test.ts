@@ -91,6 +91,42 @@ describe('impor', () => {
     expect(rows[1].error).toMatch(/Jam "jam 8"/)
   })
 
+  it('harian: jam checkpoint, tugas selesai, lari, beban; isian tidak lengkap ditolak jelas', () => {
+    const ok = parseImport(
+      JSON.stringify([
+        {
+          jenis: 'harian',
+          tanggal: '2026-11-04',
+          pulang: '1520',
+          jam_tidur: '23.10',
+          tugas_selesai: ['Soal 40'],
+          lari: '5,2 km 31:12 tempo',
+        },
+      ]),
+      ctx,
+    )
+    expect(ok[0].item).toEqual({
+      kind: 'harian',
+      date: '2026-11-04',
+      marks: { pulang: '15.20', tidur: '23.10' },
+      tasksDone: ['Soal 40'],
+      run: { km: 5.2, sec: 1872, type: 'kualitas' },
+    })
+    const bad = parseImport(
+      JSON.stringify([
+        { jenis: 'harian', tanggal: '2026-11-04', lari: '3 km' },
+        { jenis: 'harian', tanggal: '2026-11-04', beban: 'bench press 5 reps 3 set' },
+        { jenis: 'harian', tanggal: '2026-11-04', bangun: 'subuh' },
+      ]),
+      ctx,
+    )
+    expect(bad.map((r) => r.error)).toEqual([
+      expect.stringMatching(/butuh waktu/),
+      expect.stringMatching(/belum lengkap \(butuh kg & rep\): "bench press 5 reps 3 set"/),
+      expect.stringMatching(/Jam bangun "subuh"/),
+    ])
+  })
+
   it('baris salah diberi alasan dengan nomor baris, identitas pasien ditandai', () => {
     const rows = parseImport('jenis,tanggal,judul\ntugas,besok?,Laporan\nterbang,,x\ntugas,12/11,FU Tn. Budi', ctx)
     expect(rows[0]).toMatchObject({ line: 2, error: expect.stringMatching(/Tanggal/) })

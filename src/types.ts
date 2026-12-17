@@ -462,7 +462,16 @@ export interface Proposal extends Stamped {
   /** Catatan harian dari Claude: diterapkan otomatis saat app dibuka, tanpa persetujuan. */
   auto?: boolean
   /** Keadaan tanggal-tanggal sebelum catatan harian diterapkan, untuk Urungkan. */
-  undo?: { date: ISODate; day: Day | null; habitLogs: HabitLog[]; mutabaahLogs: MutabaahLog[] }[]
+  undo?: {
+    date: ISODate
+    day: Day | null
+    habitLogs: HabitLog[]
+    mutabaahLogs: MutabaahLog[]
+    /** Tugas tanggal itu (untuk tugas yang dicentang lewat catatan harian). */
+    tasks?: Task[]
+    /** Sesi latihan yang sudah ada di tanggal itu; yang ditambahkan catatan harian dihapus saat diurungkan. */
+    workoutIds?: string[]
+  }[]
   /** `true` bila catatan harian otomatis atau ubah/hapus sudah diurungkan. */
   undone?: boolean
   /** Keadaan baris yang diubah/dihapus usulan ini sebelum disetujui (`row: null` = belum ada), untuk Urungkan. */
