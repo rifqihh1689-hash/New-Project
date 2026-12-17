@@ -38,7 +38,9 @@ export function MealsCard({ data }: { data: BerandaData }) {
                 <span className="w-[86px] shrink-0 text-xs text-muted">{SLOT_LABELS[slot]}</span>
                 <span className={`flex-1 ${menu ? '' : 'text-faint'}`}>{menu?.name ?? '—'}</span>
                 {menu && (
-                  <span className={`text-[10.5px] font-medium ${menu.source === 'masak' ? 'text-ok' : 'text-uang'}`}>{menu.source}</span>
+                  <span className={`text-[10.5px] font-medium ${menu.source === 'masak' ? 'text-ok' : 'text-uang-ink'}`}>
+                    {menu.source}
+                  </span>
                 )}
               </li>
             ))}

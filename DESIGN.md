@@ -187,7 +187,7 @@ Berbasis bukti: game fiction dan interaksi sosial memperbesar efek pada perilaku
 - **Pencapaian** yang bermakna dan jarang (mis. "4 minggu tidur rata-rata ≥ 5,5 jam", "100 soal muskuloskeletal benar").
 - **Party (opsional).** Satu atau dua teman koas: quest bersama, saling lihat ringkasan mingguan. Kolaborasi dulu, kompetisi ringan belakangan.
 - **Umpan balik.** Animasi saat centang dan naik level, rekap musim bergaya ringkasan tahunan.
-- **Pagar.** Tidak ada cara menang dengan mengurangi tidur (rumus MBAPPE OS). Hari lewat jendela isi mundur (1 hari) dibekukan. Mutaba'ah tetap tanpa skor. Tidak ada hukuman berat. Ada **mode fokus** untuk menyembunyikan semua elemen game saat masa ujian.
+- **Pagar.** Tidak ada cara menang dengan mengurangi tidur (rumus MBAPPE OS). Hari lewat jendela isi mundur (bawaan 2 hari, bisa 1–7 di Setelan) dibekukan. Mutaba'ah tetap tanpa skor. Tidak ada hukuman berat. Ada **mode fokus** untuk menyembunyikan semua elemen game saat masa ujian.
 
 ### Rumus XP (dari MBAPPE OS, sudah dipakai)
 

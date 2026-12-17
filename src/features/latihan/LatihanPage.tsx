@@ -22,19 +22,19 @@ import { WeekPlan } from './WeekPlan'
 
 const READY: Record<Readiness, { label: string; tone: string }> = {
   normal: { label: 'Siap latihan normal', tone: 'text-ok' },
-  'ringan-tidur': { label: 'Tidur < 5 jam: latihan ringan', tone: 'text-uang' },
-  'ringan-pasca': { label: 'Pasca-jaga: teknik saja', tone: 'text-uang' },
+  'ringan-tidur': { label: 'Tidur < 5 jam: latihan ringan', tone: 'text-uang-ink' },
+  'ringan-pasca': { label: 'Pasca-jaga: teknik saja', tone: 'text-uang-ink' },
   jaga: { label: 'Hari jaga: istirahat latihan', tone: 'text-muted' },
 }
 
 const ACTION: Record<StrengthAction, { label: string; tone: string }> = {
   mulai: { label: 'Mulai', tone: 'text-muted' },
   naik: { label: 'Naik', tone: 'text-ok' },
-  'tambah-rep': { label: '+ rep', tone: 'text-tentir' },
+  'tambah-rep': { label: '+ rep', tone: 'text-tentir-ink' },
   ulang: { label: 'Ulang', tone: 'text-muted' },
   turun: { label: 'Turun', tone: 'text-danger' },
-  deload: { label: 'Deload', tone: 'text-uang' },
-  ringan: { label: 'Ringan', tone: 'text-uang' },
+  deload: { label: 'Deload', tone: 'text-uang-ink' },
+  ringan: { label: 'Ringan', tone: 'text-uang-ink' },
   lewati: { label: 'Lewati', tone: 'text-faint' },
 }
 
@@ -213,7 +213,7 @@ function RunCard({ data, onLog }: { data: LatihanData; onLog: () => void }) {
         )}
       </ul>
       {p.notes.length > 0 && (
-        <ul className="mt-2 grid gap-1 text-xs text-uang">
+        <ul className="mt-2 grid gap-1 text-xs text-uang-ink">
           {p.notes.map((n) => (
             <li key={n}>{n}</li>
           ))}
@@ -331,7 +331,11 @@ function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) 
                         ` · ${plateau.slopePerWeek >= 0 ? '+' : ''}${formatNumber(plateau.slopePerWeek, 1)} kg/mgg`}
                     </span>
                     {plateau.stalled && (
-                      <button type="button" className="mt-0.5 text-xs text-uang underline underline-offset-2" onClick={() => onEdit(ex)}>
+                      <button
+                        type="button"
+                        className="mt-0.5 text-xs text-uang-ink underline underline-offset-2"
+                        onClick={() => onEdit(ex)}
+                      >
                         Stagnan: ganti variasi?
                       </button>
                     )}
@@ -399,9 +403,9 @@ function Recent({ data }: { data: LatihanData }) {
               </button>
             )}
             {w.kind === 'lari' ? (
-              <Footprints size={15} className="mt-0.5 shrink-0 text-pulih" aria-hidden="true" />
+              <Footprints size={15} className="mt-0.5 shrink-0 text-pulih-ink" aria-hidden="true" />
             ) : (
-              <Dumbbell size={15} className="mt-0.5 shrink-0 text-tentir" aria-hidden="true" />
+              <Dumbbell size={15} className="mt-0.5 shrink-0 text-tentir-ink" aria-hidden="true" />
             )}
             <span className="flex-1 text-[13px]">
               <span className="text-xs text-muted">{formatDateShort(w.date)}</span>

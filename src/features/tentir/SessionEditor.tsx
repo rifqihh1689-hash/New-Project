@@ -201,7 +201,7 @@ function Body({
             </button>
           ))}
         </div>
-        <p className={`mt-1.5 text-xs ${late ? 'text-uang' : 'text-muted'}`}>
+        <p className={`mt-1.5 text-xs ${late ? 'text-uang-ink' : 'text-muted'}`}>
           {range
             ? `${range}${late ? ` · melewati batas ${limit} (quest tentir hari itu tidak dapat XP, tanpa penalti)` : limit ? ` · sebelum ${limit}` : ''}`
             : validStart

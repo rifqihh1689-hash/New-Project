@@ -49,7 +49,7 @@ export function ScheduleList({
             <span className={`min-w-0 font-medium ${state === 'past' || s.done ? 'text-muted' : ''}`}>
               <span className={s.done ? 'line-through decoration-faint' : ''}>{s.title}</span>
               {sub && <small className="block text-[12.5px] font-normal text-muted">{sub}</small>}
-              {s.warn && <small className="block text-[12.5px] font-normal text-uang">{s.warn}</small>}
+              {s.warn && <small className="block text-[12.5px] font-normal text-uang-ink">{s.warn}</small>}
             </span>
             <span className="flex items-center gap-1.5 justify-self-end text-xs whitespace-nowrap text-muted">
               {s.done ? (

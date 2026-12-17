@@ -27,7 +27,7 @@ function Delta({
   const diff = Math.round((now - before) * 10) / 10
   const good = better === 'up' ? diff > 0 : diff < 0
   return (
-    <span className={good ? 'text-ok' : 'text-uang'}>
+    <span className={good ? 'text-ok' : 'text-uang-ink'}>
       {' '}
       {diff > 0 ? '▲' : '▼'} {formatNumber(Math.abs(diff), 1)}
       {unit} vs bulan lalu
@@ -94,7 +94,7 @@ function Weeks({ data }: { data: MonthlyData }) {
                 {w.n.passDays}/{w.n.recordedDays}
               </td>
               <td className="py-1.5 text-right">{w.n.jaga}</td>
-              <td className={`py-1.5 text-right ${w.n.avgSleep != null && w.n.avgSleep < 5.5 ? 'text-uang' : ''}`}>
+              <td className={`py-1.5 text-right ${w.n.avgSleep != null && w.n.avgSleep < 5.5 ? 'text-uang-ink' : ''}`}>
                 {w.n.avgSleep == null ? '–' : formatNumber(w.n.avgSleep, 1)}
               </td>
             </tr>

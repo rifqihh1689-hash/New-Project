@@ -38,7 +38,7 @@ export function Ritme({ data, compact = false }: { data: BerandaData; compact?: 
       )}
       <ScheduleList items={schedule.items} roles={data.roles} minutes={schedule.minutes} from={from} />
       {schedule.conflicts.length > 0 && (
-        <p className="mt-2 text-xs text-uang">
+        <p className="mt-2 text-xs text-uang-ink">
           {schedule.conflicts.length} hal perlu diputuskan.{' '}
           {training && (
             <a href="#/latihan" className="underline underline-offset-2">

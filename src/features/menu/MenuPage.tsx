@@ -21,7 +21,7 @@ const shortDate = (d: string) => `${Number(d.slice(8))} ${MONTH_NAMES[Number(d.s
 function SourceTag({ menu }: { menu: Menu }) {
   return (
     <span
-      className={`rounded-md px-1.5 py-px text-[10.5px] font-medium ${menu.source === 'masak' ? 'bg-surface-2 text-ok' : 'bg-surface-2 text-uang'}`}
+      className={`rounded-md px-1.5 py-px text-[10.5px] font-medium ${menu.source === 'masak' ? 'bg-surface-2 text-ok' : 'bg-surface-2 text-uang-ink'}`}
     >
       {menu.source === 'masak' ? 'masak' : 'beli'}
     </span>
@@ -326,7 +326,7 @@ function Shopping({ data, today }: { data: MenuPageData; today: string }) {
             <li key={`${i.name}|${i.unit}`} className="flex items-center justify-between gap-2 border-b border-line py-1.5">
               <span>
                 {i.name}
-                {extra && <span className="ml-1.5 text-[11px] text-tentir">+ saran</span>}
+                {extra && <span className="ml-1.5 text-[11px] text-tentir-ink">+ saran</span>}
               </span>
               <span className="flex items-center gap-1 text-muted tabular-nums">
                 {formatQty(i)}
@@ -355,7 +355,7 @@ function Shopping({ data, today }: { data: MenuPageData; today: string }) {
       {advice.recs.length > 0 && (
         <div className="mt-3 border-t border-line pt-3">
           <h3 className="flex items-center gap-1.5 text-[14px] font-semibold">
-            <Lightbulb size={15} className="text-tentir" aria-hidden="true" /> Saran belanja
+            <Lightbulb size={15} className="text-tentir-ink" aria-hidden="true" /> Saran belanja
             <button type="button" className="btn-ghost ml-auto py-1 text-xs" onClick={() => void add(advice.recs.map((r) => r.item))}>
               Tambah semua
             </button>

@@ -26,7 +26,7 @@ const STATE_CLASS: Record<PlannedState | 'usulan', string> = {
   rencana: '',
   selesai: 'border-transparent bg-surface-2 text-ok',
   terlewat: 'text-faint line-through',
-  bentrok: 'border-uang text-uang',
+  bentrok: 'border-uang text-uang-ink',
   usulan: 'border-dashed text-faint',
 }
 
@@ -86,7 +86,7 @@ export function WeekPlan({ today, onLog }: { today: ISODate; onLog: (kind: Worko
           <>
             {left} sesi tersisa · {data.doneStrength} beban & {data.doneRuns} lari selesai.
             {data.issues > 0 && (
-              <span className="text-uang"> {data.issues} sesi bentrok dengan jaga, tentir, atau agenda: susun ulang.</span>
+              <span className="text-uang-ink"> {data.issues} sesi bentrok dengan jaga, tentir, atau agenda: susun ulang.</span>
             )}
             {data.missed > 0 && <span> {data.missed} terlewat; "Susun ulang" menaruhnya di sisa minggu.</span>}
           </>
@@ -161,7 +161,7 @@ export function WeekPlan({ today, onLog }: { today: ISODate; onLog: (kind: Worko
           )
         })}
       </ul>
-      {!data.hasPlan && data.preview.skipped.length > 0 && <p className="mt-2 text-xs text-uang">{data.preview.skipped.join(' ')}</p>}
+      {!data.hasPlan && data.preview.skipped.length > 0 && <p className="mt-2 text-xs text-uang-ink">{data.preview.skipped.join(' ')}</p>}
       <p className="mt-2 text-xs text-faint">
         Tanpa latihan di hari jaga & pasca-jaga. Sesi tampil di jadwal Beranda dan Kalender, dan slot kosong tentir menghindarinya. Mencatat
         sesi menandainya selesai.
@@ -364,7 +364,7 @@ function PlannedForm({
         </div>
       )}
       {data.days.find((d) => d.date === p.date && (d.type === 'jaga' || d.type === 'pasca')) && (
-        <p className="-mt-1 text-xs text-uang">Hari itu jaga atau pasca-jaga: pemulihan lebih penting. Sebaiknya pilih hari lain.</p>
+        <p className="-mt-1 text-xs text-uang-ink">Hari itu jaga atau pasca-jaga: pemulihan lebih penting. Sebaiknya pilih hari lain.</p>
       )}
       <div className="flex flex-wrap gap-2">
         {initial.id && (

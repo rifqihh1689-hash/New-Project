@@ -104,7 +104,7 @@ export function LoginView({ interaction }: { interaction: DXCUserInteraction }) 
           )}
           <button
             type="submit"
-            className={`btn-primary px-6 py-2.5 ${interaction.type === 'logout-confirmation' ? 'bg-danger text-white' : ''}`}
+            className={`btn-primary px-6 py-2.5 ${interaction.type === 'logout-confirmation' ? 'bg-danger text-on-fill' : ''}`}
             disabled={fieldNames.some((n) => !(values[n] ?? '').trim())}
           >
             {copy.submit}

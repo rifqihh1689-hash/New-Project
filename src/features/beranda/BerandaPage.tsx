@@ -6,7 +6,7 @@ import { PageTop } from '../../components/PageTop'
 import { SyncNotice } from '../nav/SyncNotice'
 import { MoneyCard, TentirCard, WeekCard } from './BottomCards'
 import { AutoLogNotice } from './AutoLogNotice'
-import { CheckInCard } from './CheckIn'
+import { CheckInCard, MissedCheckIn } from './CheckIn'
 import { CheckpointCard } from './CheckpointCard'
 import { CloseDayCard } from './CloseDayCard'
 import { EnergyCard } from './EnergyCard'
@@ -40,27 +40,27 @@ export function BerandaPage() {
   const isPasca = data.snap.result.effType === 'pasca'
   // Check-in malam tampil mulai 17.00 (atau bila sudah diisi / dibuka dari pengingat).
   const showCheckIn = !!data.snap.day?.checkedInAt || minutes >= 17 * 60 || minutes < 3 * 60 || location.hash.includes('checkin')
+  const proposals = data.pendingProposals > 0 && (
+    <a
+      href="#/usulan"
+      className="mb-3.5 flex items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] hover:bg-surface-2 max-md:mb-0"
+    >
+      <Inbox size={16} className="text-tentir-ink" aria-hidden="true" />
+      <span className="flex-1">
+        <b className="font-semibold">{data.pendingProposals} usulan dari Claude</b> menunggu persetujuan
+      </span>
+      <span className="text-faint">Tinjau →</span>
+    </a>
+  )
   return (
     <>
       <PageTop title="Beranda" />
       <Hero data={data} />
+      <GameStrip data={data} />
       <SyncNotice />
       <MoodCareCard today={today} run={data.moodRun} />
       <AutoLogNotice data={data} />
-
-      {data.pendingProposals > 0 && (
-        <a
-          href="#/usulan"
-          className="mb-3.5 flex items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[13.5px] hover:bg-surface-2"
-        >
-          <Inbox size={16} className="text-tentir" aria-hidden="true" />
-          <span className="flex-1">
-            <b className="font-semibold">{data.pendingProposals} usulan dari Claude</b> menunggu persetujuan
-          </span>
-          <span className="text-faint">Tinjau →</span>
-        </a>
-      )}
-      <GameStrip data={data} />
+      {wide && proposals}
       {wide ? (
         <>
           <StatCards data={data} isPasca={isPasca} />
@@ -71,6 +71,7 @@ export function BerandaPage() {
               <TodayList data={data} />
             </div>
             <div className="stagger grid content-start gap-3">
+              <MissedCheckIn data={data} />
               {showCheckIn && <CheckInCard data={data} />}
               {!isPasca && <PrioritiesCard data={data} />}
               <EnergyCard data={data} />
@@ -92,14 +93,16 @@ export function BerandaPage() {
       ) : (
         // HP = "Hari ini": yang dikerjakan sekarang dulu, ringkasan lain bisa dibuka.
         <div className="stagger grid gap-3">
+          <MissedCheckIn data={data} />
           <CheckpointCard data={data} />
           {showCheckIn && <CheckInCard data={data} />}
           <TodayList data={data} />
           {/* Sisa jadwal hari ini (tentir, latihan, agenda, jam tidur) selalu terlihat di HP. */}
           <Ritme data={data} compact />
-          <EnergyCard data={data} />
-          <MutabaahCard data={data} />
-          <CloseDayCard data={data} />
+          {/* Malam: energi, mutaba'ah, dan tutup hari sudah ada di Check-in, jadi tidak diminta dua kali. */}
+          {!showCheckIn && <EnergyCard data={data} />}
+          {!showCheckIn && <MutabaahCard data={data} />}
+          {proposals}
           <button
             type="button"
             aria-expanded={more}

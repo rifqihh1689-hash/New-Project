@@ -200,7 +200,7 @@ function SessionRow({
           {s.topic || 'Tanpa topik'}
           <span className="block text-xs text-muted tabular-nums">
             {sessionRange(s) ?? 'jam mulai kosong'} · {hrs(s.hours)} · {s.packageId ? 'paket' : formatRupiah(s.fee)}
-            {late && <span className="text-uang"> · melewati {limit}</span>}
+            {late && <span className="text-uang-ink"> · melewati {limit}</span>}
           </span>
         </span>
       </button>
@@ -218,7 +218,7 @@ function SessionRow({
             )
           }
           aria-label={s.paid ? `Sesi ${s.student} lunas; ketuk untuk menandai belum` : `Tandai sesi ${s.student} lunas`}
-          className={`chip py-1 text-xs ${s.paid ? 'border-transparent bg-ok text-white' : ''}`}
+          className={`chip py-1 text-xs ${s.paid ? 'border-transparent bg-ok text-on-fill' : ''}`}
         >
           {s.paid ? 'Lunas' : 'Belum'}
         </button>
@@ -299,7 +299,7 @@ function Unpaid({ data, today, onEdit }: { data: TentirPageData; today: string; 
     <section className="card">
       <h2 className="card-title flex-wrap">
         Belum dibayar
-        <span className="ml-auto text-[13px] font-medium text-uang tabular-nums">
+        <span className="ml-auto text-[13px] font-medium text-uang-ink tabular-nums">
           {hrs(hours)} · {formatRupiah(total)}
         </span>
       </h2>
@@ -363,7 +363,7 @@ function UnpaidStudentRow({
             {row.count} sesi · sejak {formatDateShort(row.since)}
           </span>
         </span>
-        <span className="text-[13.5px] text-uang tabular-nums">{formatRupiah(row.fee)}</span>
+        <span className="text-[13.5px] text-uang-ink tabular-nums">{formatRupiah(row.fee)}</span>
         <ChevronDown size={15} aria-hidden="true" className={`text-faint transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (

@@ -113,9 +113,10 @@ describe('habit per hari & penguncian', () => {
     expect(habitsForDay(habits, '2026-11-06', null)).toEqual([])
   })
 
-  it('isi mundur 1 hari, setelah itu terkunci', () => {
+  it('isi mundur 2 hari (bawaan), setelah itu terkunci', () => {
     expect(isLocked('2026-11-05', '2026-11-05', R)).toBe(false)
     expect(isLocked('2026-11-04', '2026-11-05', R)).toBe(false)
-    expect(isLocked('2026-11-03', '2026-11-05', R)).toBe(true)
+    expect(isLocked('2026-11-03', '2026-11-05', R)).toBe(false)
+    expect(isLocked('2026-11-02', '2026-11-05', R)).toBe(true)
   })
 })

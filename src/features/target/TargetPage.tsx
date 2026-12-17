@@ -43,7 +43,7 @@ import { RollingNumber } from '../../components/RollingNumber'
 
 const STATUS_STYLE: Record<DocStatus, string> = {
   belum: 'text-muted border-line',
-  proses: 'text-uang border-uang/50',
+  proses: 'text-uang-ink border-uang/50',
   siap: 'text-ok border-ok/50',
 }
 

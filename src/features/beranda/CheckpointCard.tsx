@@ -35,7 +35,7 @@ export function CheckpointCard({ data }: { data: BerandaData }) {
           type="button"
           onClick={props.onClear}
           aria-label={`Hapus jam ${props.label}`}
-          className="absolute top-1 right-1 grid size-6 place-items-center rounded-full text-faint hover:text-text"
+          className="absolute top-1 right-1 grid size-6 place-items-center rounded-full text-faint before:absolute before:-inset-2.5 before:content-[''] hover:text-text"
         >
           <X size={13} aria-hidden="true" />
         </button>

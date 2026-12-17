@@ -46,7 +46,7 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
   return (
     <div
       className={`animate-toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-lg ${
-        tone === 'error' || tone === 'warning' ? 'bg-danger text-white' : 'bg-btn text-btn-text'
+        tone === 'error' || tone === 'warning' ? 'bg-danger text-on-fill' : 'bg-btn text-btn-text'
       }`}
     >
       <Icon size={17} className="shrink-0" aria-hidden="true" />

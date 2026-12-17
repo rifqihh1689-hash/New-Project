@@ -91,7 +91,7 @@ export function SwipeRow({ children, onRight, onLeft, rightLabel = 'Selesai', le
       {dx !== 0 && (
         <div
           aria-hidden="true"
-          className={`absolute inset-0 flex items-center px-4 text-[13px] font-semibold text-white ${dx > 0 ? 'justify-start bg-ok' : 'justify-end bg-koas'}`}
+          className={`absolute inset-0 flex items-center px-4 text-[13px] font-semibold ${dx > 0 ? 'justify-start bg-ok text-on-fill' : 'justify-end bg-btn text-btn-text'}`}
           style={{ opacity: 0.35 + 0.65 * progress }}
         >
           {dx > 0 ? (
