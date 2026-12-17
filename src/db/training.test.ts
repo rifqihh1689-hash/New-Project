@@ -5,6 +5,7 @@ import type { Habit } from '../types'
 import { setDayType } from './daily'
 import { db } from './db'
 import {
+  addFromCatalog,
   deleteWorkout,
   loadExercises,
   loadTargets,
@@ -13,6 +14,7 @@ import {
   saveExercise,
   saveTargets,
   saveWorkout,
+  swapExercise,
   undoWorkout,
 } from './training'
 import { PatientIdentityError } from './daily'
@@ -103,5 +105,23 @@ describe('log latihan', () => {
     await saveTargets({ benchKg: 110 })
     await saveTargets({ fiveKSec: 1700 })
     expect(await loadTargets()).toEqual({ benchKg: 110, fiveKSec: 1700, tenKSec: 3600 })
+  })
+})
+
+describe('program per gerakan', () => {
+  it('gerakan dari katalog membawa pilihan hari; variasi pengganti mewarisinya', async () => {
+    const added = await addFromCatalog({ name: 'Hammer curl', muscle: 'bisep', repMin: 10, repMax: 15, sets: 3, increment: 1.25 }, 9, {
+      'atas-bawah': ['Atas'],
+    })
+    expect((await loadExercises()).find((e) => e.id === added.id)?.program).toEqual({ 'atas-bawah': ['Atas'] })
+    const { added: swapped } = await swapExercise(added, {
+      name: 'Preacher curl',
+      muscle: 'bisep',
+      repMin: 8,
+      repMax: 12,
+      sets: 3,
+      increment: 1.25,
+    })
+    expect(swapped.program).toEqual({ 'atas-bawah': ['Atas'] })
   })
 })

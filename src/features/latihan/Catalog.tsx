@@ -10,11 +10,14 @@ import type { Exercise, Muscle } from '../../types'
 export function CatalogSheet({
   open,
   exercises,
+  program,
   onClose,
   onCustom,
 }: {
   open: boolean
   exercises: Exercise[]
+  /** Pilihan hari untuk gerakan baru (bila program sudah diatur). */
+  program?: Exercise['program']
   onClose: () => void
   onCustom: () => void
 }) {
@@ -22,7 +25,7 @@ export function CatalogSheet({
   const have = new Map(exercises.map((e) => [e.name.toLowerCase(), e]))
   const nextOrder = Math.max(0, ...exercises.map((e) => e.order)) + 1
   const add = async (i: (typeof EXERCISE_CATALOG)[number]) => {
-    const ex = await addFromCatalog(i, nextOrder)
+    const ex = await addFromCatalog(i, nextOrder, program)
     toast({
       message: `${i.name} ditambahkan (${i.sets}×${i.repMin}–${i.repMax}).`,
       action: { label: 'Urungkan', onClick: () => void db.exercises.delete(ex.id) },

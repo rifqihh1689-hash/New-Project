@@ -95,7 +95,16 @@ function StrengthBody({ onClose, today, data }: { onClose: () => void; today: st
           </button>
         ))}
       </div>
-      {mode === 'tempel' && <PasteRecap key={`${when}:${day}`} exercises={data.exercises} date={when} day={day} onClose={onClose} />}
+      {mode === 'tempel' && (
+        <PasteRecap
+          key={`${when}:${day}`}
+          exercises={data.exercises}
+          date={when}
+          day={day}
+          assign={data.configured && day ? { split: data.split, day } : undefined}
+          onClose={onClose}
+        />
+      )}
       {mode === 'manual' && <StrengthManual key={`${when}:${day}`} data={data} date={when} day={day} onClose={onClose} />}
     </div>
   )

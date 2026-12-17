@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { carryKg, feelFromRir, lastSets, nextSet, plannedSets, sameSets, setsToSave, stepKg, type SetRow } from './recap'
+import {
+  buildRecap,
+  carryKg,
+  feelFromRir,
+  lastSets,
+  nextSet,
+  plannedSets,
+  sameSets,
+  setsToSave,
+  stepKg,
+  type PreviewRow,
+  type SetRow,
+} from './recap'
+import { NEW_EXERCISE } from './recap'
 import { exerciseHistory, prescribe } from './training'
 import type { Exercise, Workout } from '../types'
 
@@ -155,5 +168,22 @@ describe('pemanasan tidak ikut mesin progresi; data lama tetap terbaca', () => {
     ])
     expect(h.map((x) => x.workKg)).toEqual([65, 65])
     expect(prescribe(pulldown, h)).toMatchObject({ action: 'tambah-rep', kg: 65 })
+  })
+})
+
+describe('gerakan baru dari tempel catatan', () => {
+  const row = {
+    skip: false,
+    choice: NEW_EXERCISE,
+    newName: 'Hammer curl',
+    newMuscle: 'bisep',
+    sets: '3',
+    kg: '12',
+    reps: '10',
+  } as unknown as PreviewRow
+
+  it('masuk hari sesi ini bila program sudah diatur, selain itu ikut otot', () => {
+    expect(buildRecap([row], [ex], 1, { split: 'atas-bawah', day: 'Atas' }).created[0].program).toEqual({ 'atas-bawah': ['Atas'] })
+    expect(buildRecap([row], [ex], 1).created[0].program).toBeUndefined()
   })
 })

@@ -1,12 +1,23 @@
-import { Dumbbell, Footprints, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Dumbbell, Footprints, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useToday } from '../../app/useToday'
 import { PageTop } from '../../components/PageTop'
+import { Fold } from '../../components/Fold'
 import { BulkDelete, SelectBar, SelectToggle } from '../../components/SelectBar'
 import { SelectBox } from '../../components/SelectBox'
 import { useToast } from '../../components/toast-context'
-import { deleteWorkout, deleteWorkouts, newExercise, restoreWorkout, restoreWorkouts, saveSplit, saveTargets } from '../../db/training'
-import { MUSCLE_LABELS, muscleOf, SPLITS } from '../../domain/exerciseCatalog'
+import {
+  applyProgram,
+  deleteWorkout,
+  deleteWorkouts,
+  newExercise,
+  restoreWorkout,
+  restoreWorkouts,
+  saveSplit,
+  saveTargets,
+  undoProgram,
+} from '../../db/training'
+import { inDay, inProgram, MUSCLE_LABELS, muscleOf, SPLITS } from '../../domain/exerciseCatalog'
 import { formatDuration, formatPace, isWork, parseDuration, riegel, type Readiness, type StrengthAction } from '../../domain/training'
 import { addDays, formatDateShort, MONTH_NAMES } from '../../domain/time'
 import { formatNumber } from '../../lib/format'
@@ -174,10 +185,12 @@ function StrengthCard({
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-faint">
-        Beban naik hanya setelah semua set mencapai rep maks dan tidak terasa berat. Gagal 2× → turun 10%. e1RM datar 4 sesi → deload. Bosan
-        atau stagnan berulang → ganti variasi (ketuk gerakan di Setelan latihan).
-      </p>
+      <Fold label="Cara kerja" className="mt-1 border-t border-line">
+        <p className="pb-1 text-xs text-faint">
+          Beban naik hanya setelah semua set mencapai rep maks dan tidak terasa berat. Gagal 2× → turun 10%. e1RM datar 4 sesi → deload.
+          Bosan atau stagnan berulang → ganti variasi (ketuk gerakan di Setelan latihan).
+        </p>
+      </Fold>
     </section>
   )
 }
@@ -219,10 +232,12 @@ function RunCard({ data, onLog }: { data: LatihanData; onLog: () => void }) {
           ))}
         </ul>
       )}
-      <p className="mt-2 text-xs text-faint">
-        ±80% lari santai, sisanya kualitas. Tiap 4 minggu, setelah 3 minggu naik, satu minggu pemulihan. Tes 5K sebulan sekali untuk
-        memperbarui pace.
-      </p>
+      <Fold label="Cara kerja" className="mt-1 border-t border-line">
+        <p className="pb-1 text-xs text-faint">
+          ±80% lari santai, sisanya kualitas. Tiap 4 minggu, setelah 3 minggu naik, satu minggu pemulihan. Tes 5K sebulan sekali untuk
+          memperbarui pace.
+        </p>
+      </Fold>
     </section>
   )
 }
@@ -237,7 +252,10 @@ const DEMO: ChartPoint[] = [60, 62, 63.5, 65, 66, 66, 64, 67.5, 69, 70.5].map((y
 function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) => void }) {
   const rows = data.strength.filter((s) => s.history.length > 0)
   const hard = data.runs.filter((r) => r.run.type === 'tes' || r.run.type === 'kualitas')
-  const options = [...rows.map((r) => ({ id: r.ex.id, label: r.ex.name })), ...(hard.length > 1 ? [{ id: 'lari', label: 'Lari 5K' }] : [])]
+  const options = [
+    ...rows.filter((r) => inProgram(r.ex, data.split)).map((r) => ({ id: r.ex.id, label: r.ex.name })),
+    ...(hard.length > 1 ? [{ id: 'lari', label: 'Lari 5K' }] : []),
+  ]
   const [pick, setPick] = useState<string | null>(null)
   const chosen = options.find((o) => o.id === pick) ?? options.find((o) => o.id === '#ex:bench') ?? options[0]
   const row = rows.find((r) => r.ex.id === chosen?.id)
@@ -257,6 +275,30 @@ function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) 
           note: `${formatNumber(r.run.km, 1)} km ${formatDuration(r.run.sec)}`,
         }))
       : []
+  const record = ({ ex, history, plateau }: (typeof rows)[number]) => {
+    const best = history.reduce((a, h) => (h.e1rm > a.e1rm ? h : a), history[0])
+    return (
+      <li key={ex.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+        <span className="flex-1 text-[13.5px]">
+          {ex.name}
+          <span className="block text-xs text-muted tabular-nums">
+            rekor {formatNumber(best.workKg, 2)} kg ×{' '}
+            {Math.max(...best.entry.sets.filter((s) => isWork(s) && s.kg >= best.workKg).map((s) => s.reps))} (e1RM{' '}
+            {kg(Math.round(best.e1rm * 10) / 10)})
+            {plateau.slopePerWeek != null && ` · ${plateau.slopePerWeek >= 0 ? '+' : ''}${formatNumber(plateau.slopePerWeek, 1)} kg/mgg`}
+          </span>
+          {plateau.stalled && (
+            <button type="button" className="mt-0.5 text-xs text-uang underline underline-offset-2" onClick={() => onEdit(ex)}>
+              Stagnan: ganti variasi?
+            </button>
+          )}
+        </span>
+        <Sparkline values={history.slice(-12).map((h) => h.e1rm)} label={`Tren e1RM ${ex.name}`} />
+      </li>
+    )
+  }
+  const inProg = rows.filter((r) => inProgram(r.ex, data.split))
+  const others = rows.filter((r) => !inProgram(r.ex, data.split))
   return (
     <section className="card">
       <h2 className="card-title">Progres</h2>
@@ -315,55 +357,52 @@ function Progress({ data, onEdit }: { data: LatihanData; onEdit: (ex: Exercise) 
           ) : (
             <p className="text-[13px] text-muted">Grafik muncul setelah 2 sesi {chosen?.label}.</p>
           )}
-          <div className="mt-3 mb-1 text-xs font-medium tracking-wide text-faint uppercase">Rekor & laju</div>
-          <ul>
-            {rows.map(({ ex, history, plateau }) => {
-              const best = history.reduce((a, h) => (h.e1rm > a.e1rm ? h : a), history[0])
-              return (
-                <li key={ex.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-                  <span className="flex-1 text-[13.5px]">
-                    {ex.name}
-                    <span className="block text-xs text-muted tabular-nums">
-                      rekor {formatNumber(best.workKg, 2)} kg ×{' '}
-                      {Math.max(...best.entry.sets.filter((s) => isWork(s) && s.kg >= best.workKg).map((s) => s.reps))} (e1RM{' '}
-                      {kg(Math.round(best.e1rm * 10) / 10)})
-                      {plateau.slopePerWeek != null &&
-                        ` · ${plateau.slopePerWeek >= 0 ? '+' : ''}${formatNumber(plateau.slopePerWeek, 1)} kg/mgg`}
-                    </span>
-                    {plateau.stalled && (
-                      <button type="button" className="mt-0.5 text-xs text-uang underline underline-offset-2" onClick={() => onEdit(ex)}>
-                        Stagnan: ganti variasi?
-                      </button>
-                    )}
-                  </span>
-                  <Sparkline values={history.slice(-12).map((h) => h.e1rm)} label={`Tren e1RM ${ex.name}`} />
-                </li>
-              )
-            })}
-          </ul>
+          <Fold label="Rekor & laju" hint={`${inProg.length} gerakan`} className="mt-2 border-t border-line">
+            <ul>{inProg.map(record)}</ul>
+            {others.length > 0 && (
+              <Fold label="Di luar program" hint={`${others.length} gerakan`} className="border-t border-line">
+                <ul>{others.map(record)}</ul>
+              </Fold>
+            )}
+          </Fold>
         </>
       )}
     </section>
   )
 }
 
-function describe(w: Workout, names: Map<string, string>): string {
-  if (w.kind === 'lari' && w.run)
-    return `${formatNumber(w.run.km, 1)} km · ${formatDuration(w.run.sec)} · ${formatPace(w.run.sec / w.run.km)}/km · ${RUN_LABEL[w.run.type]}`
-  return w.entries
-    .map((e) => {
-      const work = e.sets.filter(isWork)
-      const shown = work.length ? work : e.sets
-      const top = Math.max(...shown.map((s) => s.kg))
-      return `${names.get(e.exerciseId) ?? 'Gerakan'} ${formatNumber(top, 2)}×${shown.map((s) => s.reps).join('/')}`
-    })
-    .join(' · ')
+function describeRun(w: Workout): string {
+  const run = w.run
+  return run
+    ? `${formatNumber(run.km, 1)} km · ${formatDuration(run.sec)} · ${formatPace(run.sec / run.km)}/km · ${RUN_LABEL[run.type]}`
+    : ''
 }
+
+/** Satu baris per gerakan: beban kerja tertinggi × rep tiap set kerja. */
+function entryLines(w: Workout, names: Map<string, string>): string[] {
+  return w.entries.map((e) => {
+    const work = e.sets.filter(isWork)
+    const shown = work.length ? work : e.sets
+    const top = Math.max(...shown.map((s) => s.kg))
+    return `${names.get(e.exerciseId) ?? 'Gerakan'} ${formatNumber(top, 2)}×${shown.map((s) => s.reps).join('/')}`
+  })
+}
+
+const RECENT_SHOWN = 3
 
 function Recent({ data }: { data: LatihanData }) {
   const toast = useToast()
   const names = new Map(data.exercises.map((e) => [e.id, e.name]))
   const sel = useSelection(data.recent)
+  const [all, setAll] = useState(false)
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const flip = (id: string) =>
+    setOpened((o) => {
+      const next = new Set(o)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const shown = all || sel.active ? data.recent : data.recent.slice(0, RECENT_SHOWN)
   const removeSelected = async () => {
     const rows = await deleteWorkouts(sel.ids)
     sel.exit()
@@ -387,35 +426,77 @@ function Recent({ data }: { data: LatihanData }) {
       </h2>
       {!data.recent.length && <p className="text-[13px] text-muted">Belum ada.</p>}
       <ul>
-        {data.recent.map((w) => (
-          <li
-            key={w.id}
-            className="flex items-start gap-2 border-t border-line py-2 first:border-t-0"
-            onClick={sel.active ? () => sel.toggle(w.id) : undefined}
-          >
-            {sel.active && (
-              <button type="button" aria-pressed={sel.has(w.id)} aria-label={`Pilih sesi ${formatDateShort(w.date)}`} className="mt-0.5">
-                <SelectBox checked={sel.has(w.id)} />
-              </button>
-            )}
-            {w.kind === 'lari' ? (
-              <Footprints size={15} className="mt-0.5 shrink-0 text-pulih" aria-hidden="true" />
-            ) : (
-              <Dumbbell size={15} className="mt-0.5 shrink-0 text-tentir" aria-hidden="true" />
-            )}
-            <span className="flex-1 text-[13px]">
+        {shown.map((w) => {
+          const lines = w.kind === 'beban' ? entryLines(w, names) : []
+          const open = opened.has(w.id)
+          const head = (
+            <>
               <span className="text-xs text-muted">{formatDateShort(w.date)}</span>
-              <span className="block">{describe(w, names)}</span>
-              {w.note && <span className="block text-xs text-faint">{w.note}</span>}
-            </span>
-            {!sel.active && (
-              <button type="button" className="btn-ghost p-1.5" onClick={() => void remove(w.id)} aria-label="Hapus sesi">
-                <Trash2 size={14} aria-hidden="true" />
-              </button>
-            )}
-          </li>
-        ))}
+              <span className="flex items-center gap-1">
+                <span className="flex-1">{w.kind === 'lari' ? describeRun(w) : `${w.day ?? 'Beban'} · ${lines.length} gerakan`}</span>
+                {w.kind === 'beban' && !sel.active && (
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className={`shrink-0 text-faint transition-transform ${open ? 'rotate-180' : ''}`}
+                  />
+                )}
+              </span>
+            </>
+          )
+          return (
+            <li
+              key={w.id}
+              className="flex items-start gap-2 border-t border-line py-2 first:border-t-0"
+              onClick={sel.active ? () => sel.toggle(w.id) : undefined}
+            >
+              {sel.active && (
+                <button type="button" aria-pressed={sel.has(w.id)} aria-label={`Pilih sesi ${formatDateShort(w.date)}`} className="mt-0.5">
+                  <SelectBox checked={sel.has(w.id)} />
+                </button>
+              )}
+              {w.kind === 'lari' ? (
+                <Footprints size={15} className="mt-0.5 shrink-0 text-pulih" aria-hidden="true" />
+              ) : (
+                <Dumbbell size={15} className="mt-0.5 shrink-0 text-tentir" aria-hidden="true" />
+              )}
+              <span className="flex-1 text-[13px]">
+                {w.kind === 'beban' && !sel.active ? (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-label={`${formatDateShort(w.date)} ${w.day ?? 'Beban'}, ${open ? 'tutup' : 'buka'} rincian`}
+                    onClick={() => flip(w.id)}
+                    className="block w-full text-left"
+                  >
+                    {head}
+                  </button>
+                ) : (
+                  <span className="block">{head}</span>
+                )}
+                {open && !sel.active && (
+                  <ul className="mt-1 grid gap-0.5 text-muted">
+                    {lines.map((l, i) => (
+                      <li key={i}>{l}</li>
+                    ))}
+                  </ul>
+                )}
+                {w.note && <span className="block text-xs text-faint">{w.note}</span>}
+              </span>
+              {!sel.active && (
+                <button type="button" className="btn-ghost p-1.5" onClick={() => void remove(w.id)} aria-label="Hapus sesi">
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              )}
+            </li>
+          )
+        })}
       </ul>
+      {data.recent.length > RECENT_SHOWN && !sel.active && (
+        <button type="button" className="btn-ghost mt-1 w-full justify-center text-[13px]" onClick={() => setAll((a) => !a)}>
+          {all ? 'Lebih sedikit' : `Lihat semua (${data.recent.length})`}
+        </button>
+      )}
       <SelectBar sel={sel} total={data.recent.length}>
         <BulkDelete count={sel.count} onConfirm={() => void removeSelected()} />
       </SelectBar>
@@ -423,7 +504,8 @@ function Recent({ data }: { data: LatihanData }) {
   )
 }
 
-function Settings({ data, setEditing }: { data: LatihanData; setEditing: (ex: Exercise) => void }) {
+function Settings({ data, setEditing, startNew }: { data: LatihanData; setEditing: (ex: Exercise) => void; startNew: () => void }) {
+  const toast = useToast()
   const time = (field: 'fiveKSec' | 'tenKSec', label: string) => (
     <label className="text-xs text-muted">
       {label}
@@ -440,6 +522,33 @@ function Settings({ data, setEditing }: { data: LatihanData; setEditing: (ex: Ex
   )
   const active = data.exercises.filter((e) => !e.archived)
   const archived = data.exercises.filter((e) => e.archived)
+  const days = SPLITS[data.split].days
+  const outside = active.filter((e) => !inProgram(e, data.split))
+  const compose = async () => {
+    if (!data.seed) return
+    const saved = await applyProgram(data.split, data.seed, active)
+    toast({
+      message: 'Program disusun dari sesi yang sudah dicatat.',
+      action: { label: 'Urungkan', onClick: () => void undoProgram(saved) },
+    })
+  }
+  const item = (ex: Exercise) => (
+    <li key={ex.id}>
+      <button
+        type="button"
+        onClick={() => setEditing(ex)}
+        className="flex w-full items-center gap-2 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
+      >
+        <span className="flex-1">
+          {ex.name}
+          <span className="ml-1.5 text-[11px] text-faint">{MUSCLE_LABELS[muscleOf(ex)]}</span>
+        </span>
+        <span className="text-xs text-muted tabular-nums">
+          {ex.sets}×{ex.repMin}–{ex.repMax} · +{formatNumber(ex.increment, 2)} kg
+        </span>
+      </button>
+    </li>
+  )
   return (
     <section className="card">
       <h2 className="card-title">Setelan latihan</h2>
@@ -477,47 +586,57 @@ function Settings({ data, setEditing }: { data: LatihanData; setEditing: (ex: Ex
       </div>
       <div className="mt-4 mb-1 flex items-center text-xs font-medium tracking-wide text-faint uppercase">
         Gerakan
-        <button
-          type="button"
-          className="btn-ghost ml-auto py-1 normal-case"
-          onClick={() => setEditing(newExercise(Math.max(0, ...data.exercises.map((e) => e.order)) + 1))}
-        >
+        <button type="button" className="btn-ghost ml-auto py-1 normal-case" onClick={startNew}>
           <Plus size={14} aria-hidden="true" /> Tambah
         </button>
       </div>
-      <ul>
-        {active.map((ex) => (
-          <li key={ex.id}>
-            <button
-              type="button"
-              onClick={() => setEditing(ex)}
-              className="flex w-full items-center gap-2 border-t border-line py-2 text-left text-[13.5px] first:border-t-0"
-            >
-              <span className="flex-1">
-                {ex.name}
-                <span className="ml-1.5 text-[11px] text-faint">{MUSCLE_LABELS[muscleOf(ex)]}</span>
-              </span>
-              <span className="text-xs text-muted tabular-nums">
-                {ex.sets}×{ex.repMin}–{ex.repMax} · +{formatNumber(ex.increment, 2)} kg
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {archived.length > 0 && (
-        <details className="mt-2 text-[13px]">
-          <summary className="cursor-pointer text-muted">Diarsipkan ({archived.length})</summary>
-          <ul className="mt-1">
-            {archived.map((ex) => (
-              <li key={ex.id}>
-                <button type="button" className="py-1 text-muted hover:text-text" onClick={() => setEditing(ex)}>
-                  {ex.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {!data.configured && data.seed && (
+        <div className="mb-1 rounded-xl bg-surface-2 p-3 text-[13px]">
+          <p className="text-muted">Program belum diatur: tiap hari memuat semua gerakan seotot. Susun dari sesi yang sudah kamu catat?</p>
+          <button type="button" className="btn-primary mt-2 py-1.5" onClick={() => void compose()}>
+            Susun dari riwayat
+          </button>
+        </div>
       )}
+      {!data.configured && !data.seed && (
+        <p className="mb-1 text-xs text-faint">Ketuk gerakan untuk memilih hari programnya (Atas, Bawah, dll.).</p>
+      )}
+      <div>
+        {days.map((d) => {
+          const list = active.filter((e) => inDay(e, data.split, d))
+          return (
+            <Fold
+              key={d}
+              label={days.length > 1 ? d : 'Semua gerakan'}
+              hint={`${list.length} gerakan`}
+              className="border-t border-line first:border-t-0"
+            >
+              {list.length ? <ul>{list.map(item)}</ul> : <p className="pb-2 text-xs text-muted">Belum ada gerakan untuk hari ini.</p>}
+            </Fold>
+          )
+        })}
+        {outside.length > 0 && (
+          <Fold label="Gerakan lain" hint={`${outside.length} gerakan`} className="border-t border-line">
+            <p className="pb-1 text-xs text-faint">
+              Tidak dipakai di program ini (riwayatnya tetap). Ketuk untuk memasukkannya ke sebuah hari.
+            </p>
+            <ul>{outside.map(item)}</ul>
+          </Fold>
+        )}
+        {archived.length > 0 && (
+          <Fold label="Diarsipkan" hint={`${archived.length}`} className="border-t border-line">
+            <ul className="pb-1">
+              {archived.map((ex) => (
+                <li key={ex.id}>
+                  <button type="button" className="py-1 text-[13px] text-muted hover:text-text" onClick={() => setEditing(ex)}>
+                    {ex.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+      </div>
     </section>
   )
 }
@@ -529,6 +648,13 @@ export function LatihanPage() {
   const [form, setForm] = useState<'beban' | 'lari' | null>(null)
   const [catalog, setCatalog] = useState(false)
   const [editing, setEditing] = useState<Exercise | null>(null)
+  // Program sudah diatur: gerakan baru langsung masuk hari yang sedang dibuka.
+  const programOf = data?.configured ? { [data.split]: [data.programDay] } : undefined
+  const startNew = () => {
+    if (!data) return
+    const ex = newExercise(Math.max(0, ...data.exercises.map((e) => e.order)) + 1)
+    setEditing(programOf ? { ...ex, program: programOf } : ex)
+  }
   return (
     <>
       <PageTop title="Latihan" />
@@ -552,16 +678,17 @@ export function LatihanPage() {
             <RunCard data={data} onLog={() => setForm('lari')} />
             <Progress data={data} onEdit={setEditing} />
             <Recent data={data} />
-            <Settings data={data} setEditing={setEditing} />
+            <Settings data={data} setEditing={setEditing} startNew={startNew} />
           </div>
           <StrengthForm open={form === 'beban'} onClose={() => setForm(null)} today={today} data={data} />
           <CatalogSheet
             open={catalog}
             exercises={data.exercises}
             onClose={() => setCatalog(false)}
-            onCustom={() => setEditing(newExercise(Math.max(0, ...data.exercises.map((e) => e.order)) + 1))}
+            program={programOf}
+            onCustom={startNew}
           />
-          <ExerciseEditor exercise={editing} existing={data.exercises} onClose={() => setEditing(null)} />
+          <ExerciseEditor exercise={editing} existing={data.exercises} split={data.split} onClose={() => setEditing(null)} />
           <RunForm open={form === 'lari'} onClose={() => setForm(null)} today={today} />
         </>
       )}

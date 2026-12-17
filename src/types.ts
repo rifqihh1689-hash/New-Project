@@ -571,6 +571,11 @@ export interface Exercise extends Stamped {
   increment: number
   archived: boolean
   order: number
+  /**
+   * Hari program yang dipilih sendiri, per jenis program (mis. `{ 'atas-bawah': ['Atas'] }`).
+   * Daftar kosong = tidak dipakai di program itu; belum ada = ikut otot (data lama).
+   */
+  program?: Partial<Record<TrainingSplit, string[]>>
 }
 
 export interface StrengthSet {

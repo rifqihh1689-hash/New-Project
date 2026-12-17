@@ -6,7 +6,7 @@ import { detectPatientIdentity } from '../../domain/phi'
 import { MUSCLE_LABELS } from '../../domain/exerciseCatalog'
 import { buildRecap, NEW_EXERCISE, previewFromParsed, rowProblem, type PreviewRow } from '../../domain/recap'
 import { parseWorkoutText } from '../../domain/workoutParse'
-import type { Exercise, Muscle } from '../../types'
+import type { Exercise, Muscle, TrainingSplit } from '../../types'
 
 const KIND_LABEL: Record<PreviewRow['matchKind'], string | null> = {
   exact: null,
@@ -17,7 +17,20 @@ const KIND_LABEL: Record<PreviewRow['matchKind'], string | null> = {
 }
 
 /** Tempel catatan latihan → pratinjau yang bisa diedit → simpan sebagai satu sesi beban. */
-export function PasteRecap({ exercises, date, day, onClose }: { exercises: Exercise[]; date: string; day?: string; onClose: () => void }) {
+export function PasteRecap({
+  exercises,
+  date,
+  day,
+  assign,
+  onClose,
+}: {
+  exercises: Exercise[]
+  date: string
+  day?: string
+  /** Program sudah diatur: gerakan baru masuk hari sesi ini. */
+  assign?: { split: TrainingSplit; day: string }
+  onClose: () => void
+}) {
   const toast = useToast()
   const active = useMemo(() => exercises.filter((e) => !e.archived), [exercises])
   const [text, setText] = useState('')
@@ -31,7 +44,7 @@ export function PasteRecap({ exercises, date, day, onClose }: { exercises: Exerc
   const ready = live.length > 0 && problems.every((p) => !p) && !phi
   const save = async () => {
     try {
-      const { entries, created } = buildRecap(rows, exercises)
+      const { entries, created } = buildRecap(rows, exercises, undefined, assign)
       const out = await saveRecap({ date, day, entries, created })
       toast({
         message: recapMessage(out, entries.length),

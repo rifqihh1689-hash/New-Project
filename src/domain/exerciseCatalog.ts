@@ -74,8 +74,10 @@ export const SPLITS: Record<TrainingSplit, { label: string; days: string[]; hint
   ppl: { label: 'Push / Pull / Kaki', days: ['Push', 'Pull', 'Kaki'], hint: 'Dorong, tarik, kaki bergiliran. Cocok 3–6× seminggu.' },
 }
 
-/** Apakah gerakan masuk hari program tertentu. Inti (core) ikut di semua hari. */
-export function inDay(ex: Pick<Exercise, 'muscle' | 'group'>, split: TrainingSplit, day: string): boolean {
+/** Apakah gerakan masuk hari program tertentu: pilihan sendiri kalau ada, kalau tidak ikut otot (inti ikut semua hari). */
+export function inDay(ex: Pick<Exercise, 'muscle' | 'group' | 'program'>, split: TrainingSplit, day: string): boolean {
+  const chosen = ex.program?.[split]
+  if (chosen) return chosen.includes(day)
   const m = muscleOf(ex)
   if (split === 'fullbody' || m === 'inti') return true
   if (split === 'atas-bawah') return day === 'Bawah' ? m === 'kaki' : m !== 'kaki'
@@ -98,4 +100,40 @@ export function nextDay(split: TrainingSplit, workouts: Pick<Workout, 'kind' | '
 export function variationsFor(ex: Pick<Exercise, 'muscle' | 'group' | 'name'>, existing: Pick<Exercise, 'name'>[]): CatalogItem[] {
   const have = new Set(existing.map((e) => e.name.toLowerCase()))
   return EXERCISE_CATALOG.filter((c) => c.muscle === muscleOf(ex) && !have.has(c.name.toLowerCase()))
+}
+
+/** Program jenis ini sudah diatur sendiri (ada gerakan aktif dengan pilihan hari)? */
+export const programConfigured = (exercises: Pick<Exercise, 'program' | 'archived'>[], split: TrainingSplit): boolean =>
+  exercises.some((e) => !e.archived && !!e.program?.[split])
+
+/** Gerakan aktif yang masuk minimal satu hari program ini. */
+export const inProgram = (ex: Pick<Exercise, 'muscle' | 'group' | 'program'>, split: TrainingSplit): boolean =>
+  SPLITS[split].days.some((d) => inDay(ex, split, d))
+
+/**
+ * Susunan awal program dari sesi yang sudah dicatat: gerakan di empat sesi terakhir tiap hari program.
+ * Gerakan yang tidak muncul dapat daftar kosong (keluar dari program). Null bila belum ada sesi berhari.
+ */
+export function programFromHistory(
+  exercises: Pick<Exercise, 'id' | 'archived'>[],
+  workouts: Pick<Workout, 'kind' | 'day' | 'date' | 'createdAt' | 'entries'>[],
+  split: TrainingSplit,
+  keep = 4,
+): Record<string, string[]> | null {
+  const days = SPLITS[split].days
+  const used = new Map<string, Set<string>>()
+  for (const day of days) {
+    const recent = workouts
+      .filter((w) => w.kind === 'beban' && w.day === day)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+      .slice(-keep)
+    for (const w of recent)
+      for (const e of w.entries) {
+        const set = used.get(e.exerciseId) ?? new Set<string>()
+        set.add(day)
+        used.set(e.exerciseId, set)
+      }
+  }
+  if (!used.size) return null
+  return Object.fromEntries(exercises.filter((e) => !e.archived).map((e) => [e.id, days.filter((d) => used.get(e.id)?.has(d))]))
 }

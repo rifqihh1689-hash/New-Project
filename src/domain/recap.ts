@@ -1,6 +1,6 @@
 /** Rekap sesi beban: pratinjau hasil tempel catatan → entri sesi (murni, tanpa database). */
 import { createId } from '../lib/id'
-import type { Exercise, Feel, Muscle, StrengthEntry, StrengthSet } from '../types'
+import type { Exercise, Feel, Muscle, StrengthEntry, StrengthSet, TrainingSplit } from '../types'
 import { groupOf } from './exerciseCatalog'
 import { isWork, type ExerciseSession, type Prescription } from './training'
 import { matchExercise, type MatchKind, type ParsedLine } from './workoutParse'
@@ -64,7 +64,13 @@ export interface BuiltRecap {
 }
 
 /** Susun entri sesi dari pratinjau; baris dengan gerakan yang sama digabung (set berurutan). */
-export function buildRecap(rows: PreviewRow[], exercises: Exercise[], now = Date.now()): BuiltRecap {
+export function buildRecap(
+  rows: PreviewRow[],
+  exercises: Exercise[],
+  now = Date.now(),
+  /** Program sudah diatur: gerakan baru langsung masuk hari sesi ini. */
+  assign?: { split: TrainingSplit; day: string },
+): BuiltRecap {
   const created = new Map<string, Exercise>()
   const entries = new Map<string, StrengthEntry>()
   let order = Math.max(0, ...exercises.map((e) => e.order))
@@ -89,6 +95,7 @@ export function buildRecap(rows: PreviewRow[], exercises: Exercise[], now = Date
           order: ++order,
           createdAt: now,
           updatedAt: now,
+          ...(assign ? { program: { [assign.split]: [assign.day] } } : {}),
         }
       if (!same && !existing) created.set(ex.id, ex)
       id = ex.id

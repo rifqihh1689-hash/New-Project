@@ -37,7 +37,7 @@ export function newExercise(order: number): Exercise {
 }
 
 /** Tambah gerakan dari katalog (rentang rep, set, dan kenaikan ikut katalog). */
-export async function addFromCatalog(item: CatalogItem, order: number): Promise<Exercise> {
+export async function addFromCatalog(item: CatalogItem, order: number, program?: Exercise['program']): Promise<Exercise> {
   const ex: Exercise = {
     ...newExercise(order),
     name: item.name,
@@ -47,6 +47,7 @@ export async function addFromCatalog(item: CatalogItem, order: number): Promise<
     repMax: item.repMax,
     sets: item.sets,
     increment: item.increment,
+    ...(program ? { program } : {}),
   }
   await saveExercise(ex)
   return ex
@@ -58,13 +59,38 @@ export async function addFromCatalog(item: CatalogItem, order: number): Promise<
  */
 export async function swapExercise(old: Exercise, item: CatalogItem): Promise<{ old: Exercise; added: Exercise }> {
   await saveExercise({ ...old, archived: true })
-  const added = await addFromCatalog(item, old.order)
+  const added = await addFromCatalog(item, old.order, old.program)
   return { old, added }
 }
 
 export async function undoSwap({ old, added }: { old: Exercise; added: Exercise }): Promise<void> {
   await db.exercises.delete(added.id)
   await saveExercise({ ...old, archived: false })
+}
+
+/** Terapkan susunan program (id gerakan → hari) untuk satu jenis program; mengembalikan keadaan awal untuk Urungkan. */
+export async function applyProgram(
+  split: TrainingSplit,
+  plan: Record<string, string[]>,
+  exercises: Exercise[],
+): Promise<{ id: string; before: Exercise | undefined }[]> {
+  const ids = Object.keys(plan)
+  const before = await db.exercises.bulkGet(ids)
+  const now = Date.now()
+  // Satu tulisan sekaligus: tampilan tidak sempat melihat program yang setengah jadi.
+  await db.exercises.bulkPut(
+    exercises.filter((e) => ids.includes(e.id)).map((ex) => ({ ...ex, program: { ...ex.program, [split]: plan[ex.id] }, updatedAt: now })),
+  )
+  return ids.map((id, i) => ({ id, before: before[i] }))
+}
+
+export async function undoProgram(saved: { id: string; before: Exercise | undefined }[]): Promise<void> {
+  const restore = saved.flatMap((s) => (s.before ? [s.before] : []))
+  const drop = saved.filter((s) => !s.before).map((s) => s.id)
+  await db.transaction('rw', db.exercises, async () => {
+    await db.exercises.bulkDelete(drop)
+    await db.exercises.bulkPut(restore)
+  })
 }
 
 export async function saveSplit(split: TrainingSplit): Promise<void> {

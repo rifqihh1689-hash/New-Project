@@ -6,7 +6,7 @@ import { sleepTotal } from '../../domain/sleep'
 import { addDays, weekDates, weekStart } from '../../domain/time'
 import { exerciseHistory, planRunWeek, prescribe, projectTarget, readiness, runsOf, strengthPlateau, weeklyKm } from '../../domain/training'
 import { privateId } from '../../lib/id'
-import { inDay, nextDay, SPLITS } from '../../domain/exerciseCatalog'
+import { inDay, inProgram, nextDay, programConfigured, programFromHistory, SPLITS } from '../../domain/exerciseCatalog'
 import type { ISODate, TrainingSplit } from '../../types'
 
 export async function loadLatihan(today: ISODate, pickedDay: string | null = null) {
@@ -44,6 +44,12 @@ export async function loadLatihan(today: ISODate, pickedDay: string | null = nul
     suggestedDay,
     /** Gerakan untuk hari program yang dipilih (full body = semua). */
     dayStrength: strength.filter((x) => inDay(x.ex, split, programDay)),
+    /** Program jenis ini sudah diatur sendiri per gerakan. */
+    configured: programConfigured(exercises, split),
+    /** Gerakan aktif di luar semua hari program ini (hanya berarti bila program sudah diatur). */
+    outsideProgram: strength.filter((x) => !inProgram(x.ex, split)),
+    /** Susunan awal dari sesi yang sudah dicatat (null = belum ada sesi berhari untuk program ini). */
+    seed: programFromHistory(exercises, workouts, split),
     exercises,
     workouts,
     /** Sesi beban terjadwal di sekitar hari ini (untuk rekap & backfill). */

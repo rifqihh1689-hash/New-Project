@@ -3,29 +3,42 @@ import { useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/toast-context'
 import { saveExercise, swapExercise, undoSwap } from '../../db/training'
-import { groupOf, MUSCLE_LABELS, muscleOf, variationsFor, type CatalogItem } from '../../domain/exerciseCatalog'
+import { groupOf, inDay, MUSCLE_LABELS, muscleOf, SPLITS, variationsFor, type CatalogItem } from '../../domain/exerciseCatalog'
 import { detectPatientIdentity } from '../../domain/phi'
-import type { Exercise, Muscle } from '../../types'
+import type { Exercise, Muscle, TrainingSplit } from '../../types'
 
 /** Ubah satu gerakan: rentang rep, jumlah set, kenaikan beban, arsip. */
 export function ExerciseEditor({
   exercise,
   existing,
+  split,
   onClose,
 }: {
   exercise: Exercise | null
   /** Semua gerakan, untuk menyaring saran variasi. */
   existing: Exercise[]
+  /** Jenis program yang sedang dipakai (untuk memilih hari). */
+  split: TrainingSplit
   onClose: () => void
 }) {
   return (
     <Sheet open={!!exercise} title={exercise?.name ? `Ubah ${exercise.name}` : 'Gerakan baru'} onClose={onClose}>
-      {exercise && <Body key={exercise.id} initial={exercise} existing={existing} onClose={onClose} />}
+      {exercise && <Body key={exercise.id} initial={exercise} existing={existing} split={split} onClose={onClose} />}
     </Sheet>
   )
 }
 
-function Body({ initial, existing, onClose }: { initial: Exercise; existing: Exercise[]; onClose: () => void }) {
+function Body({
+  initial,
+  existing,
+  split,
+  onClose,
+}: {
+  initial: Exercise
+  existing: Exercise[]
+  split: TrainingSplit
+  onClose: () => void
+}) {
   const toast = useToast()
   const [ex, setEx] = useState(initial)
   const set = (change: Partial<Exercise>) => setEx((e) => ({ ...e, ...change }))
@@ -33,6 +46,10 @@ function Body({ initial, existing, onClose }: { initial: Exercise; existing: Exe
   const phi = ex.name.trim() ? detectPatientIdentity(ex.name) : null
   const valid = !!ex.name.trim() && !phi && ex.repMin >= 1 && ex.repMax >= ex.repMin && ex.sets >= 1 && ex.increment > 0
   const variations = variationsFor(ex, existing)
+  const days = SPLITS[split].days
+  const chosen = days.filter((d) => inDay(ex, split, d))
+  const toggleDay = (d: string) =>
+    set({ program: { ...ex.program, [split]: days.filter((x) => (x === d ? !chosen.includes(d) : chosen.includes(x))) } })
   const swap = async (item: CatalogItem) => {
     const done = await swapExercise(initial, item)
     onClose()
@@ -75,6 +92,23 @@ function Body({ initial, existing, onClose }: { initial: Exercise; existing: Exe
             </button>
           ))}
         </div>
+      </div>
+      <div>
+        <span className="label">Masuk hari program ({SPLITS[split].label})</span>
+        <div role="group" aria-label="Hari program" className="flex flex-wrap gap-1.5">
+          {days.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={chosen.includes(d)}
+              onClick={() => toggleDay(d)}
+              className={`chip py-1 ${chosen.includes(d) ? 'border-transparent bg-btn text-btn-text' : ''}`}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+        {!chosen.length && <p className="mt-1.5 text-xs text-faint">Tidak dipakai di program ini; riwayatnya tetap.</p>}
       </div>
       <div className="grid grid-cols-4 gap-2">
         <label className="text-xs text-muted">
