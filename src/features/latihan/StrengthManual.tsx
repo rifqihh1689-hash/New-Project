@@ -159,7 +159,7 @@ export function StrengthManual({ data, date, day, onClose }: { data: LatihanData
               </button>
             </div>
             {r.on && (
-              <p className={`mt-1 pl-6 text-xs ${asPlanned ? 'text-uang' : 'text-faint'}`}>
+              <p className={`mt-1 pl-6 text-xs ${asPlanned ? 'text-uang-ink' : 'text-faint'}`}>
                 {asPlanned ? (
                   <>
                     <Check size={12} className="mr-1 inline" aria-hidden="true" />

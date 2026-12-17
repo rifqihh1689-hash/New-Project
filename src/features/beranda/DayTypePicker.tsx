@@ -135,7 +135,7 @@ function JagaShiftChooser({
           </button>
         ))}
       </div>
-      <p className={`mt-1 text-xs ${shift ? 'text-faint' : 'text-uang'}`}>
+      <p className={`mt-1 text-xs ${shift ? 'text-faint' : 'text-uang-ink'}`}>
         {shift === 'pagi'
           ? 'Pulang 19.00: malam ini tidur normal, besok bukan pasca-jaga.'
           : shift === 'malam'

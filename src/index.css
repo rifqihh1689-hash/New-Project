@@ -15,13 +15,20 @@
   --surface-2: #f3f2ee;
   --line: rgba(0, 0, 0, 0.07);
   --text: #1b1c1e;
-  --muted: #6b6f76;
-  --faint: #a3a6ab;
+  /* Teks: muted ≥ 6:1, faint ≥ 4,5:1 di semua permukaan terang (termasuk surface-2 & sidebar). */
+  --muted: #4f535a;
+  --faint: #63676e;
   --btn: #1b1c1e;
   --btn-text: #ffffff;
-  --ok: #2f9e6a;
+  --ok: #1f7a52;
   --track: rgba(0, 0, 0, 0.07);
-  --danger: #d4545c;
+  --danger: #b23e47;
+  /* Warna peran untuk TEKS (versi gelap di tema terang supaya ≥ 4,5:1 di atas latar & tint-nya). */
+  --uang-ink: #8a6510;
+  --tentir-ink: #1f7a52;
+  --pulih-ink: #157480;
+  /* Teks di atas isian berwarna (--ok, --danger, jaga): putih di terang, gelap di gelap. */
+  --on-fill: #ffffff;
 }
 
 :root.dark {
@@ -32,13 +39,17 @@
   --surface-2: #1d2024;
   --line: rgba(255, 255, 255, 0.06);
   --text: #ecedee;
-  --muted: #8b9096;
-  --faint: #5d6268;
+  --muted: #a6abb1;
+  --faint: #878c93;
   --btn: #f2f2f0;
   --btn-text: #111111;
   --ok: #4cb782;
   --track: rgba(255, 255, 255, 0.07);
   --danger: #e5737a;
+  --uang-ink: #d4ad45;
+  --tentir-ink: #4cb782;
+  --pulih-ink: #3bb5c4;
+  --on-fill: #16181b;
 }
 
 @theme inline {
@@ -55,6 +66,10 @@
   --color-ok: var(--ok);
   --color-track: var(--track);
   --color-danger: var(--danger);
+  --color-uang-ink: var(--uang-ink);
+  --color-tentir-ink: var(--tentir-ink);
+  --color-pulih-ink: var(--pulih-ink);
+  --color-on-fill: var(--on-fill);
 }
 
 @theme {
@@ -191,6 +206,30 @@
       transform: none;
       opacity: 1;
     }
+  }
+}
+
+/* Tailwind v4 mengembalikan kursor bawaan untuk tombol; semua kontrol aktif diberi kursor tangan. */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='checkbox'],
+  [role='radio'],
+  [role='switch'],
+  [role='tab'],
+  summary,
+  select,
+  label[for],
+  label:has(> input, > button),
+  input[type='checkbox'],
+  input[type='radio'] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'],
+  input:disabled,
+  select:disabled {
+    cursor: not-allowed;
   }
 }
 

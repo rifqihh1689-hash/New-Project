@@ -30,7 +30,7 @@ import { DebtDetail, SavingsDetail } from './Details'
 
 const LEVEL: Record<BudgetLevel, { bar: string; text: string; label: string }> = {
   aman: { bar: 'bg-ok', text: 'text-muted', label: 'aman' },
-  hampir: { bar: 'bg-uang', text: 'text-uang', label: 'hampir habis' },
+  hampir: { bar: 'bg-uang', text: 'text-uang-ink', label: 'hampir habis' },
   lewat: { bar: 'bg-danger', text: 'text-danger', label: 'lewat' },
 }
 
@@ -308,7 +308,7 @@ export function GoalsCard({ data }: { data: UangData }) {
                   <button type="button" className="flex-1 text-left font-medium" onClick={() => setEditing({ kind: 'saving', row: s })}>
                     {s.name}
                     {s.kind === 'jembatan' && s.name.toLowerCase() !== 'dana jembatan' && (
-                      <span className="ml-1.5 text-[11px] font-normal text-tentir">dana jembatan</span>
+                      <span className="ml-1.5 text-[11px] font-normal text-tentir-ink">dana jembatan</span>
                     )}
                   </button>
                   <button

@@ -23,7 +23,7 @@ function DayHeader({ dates }: { dates: string[] }) {
   return (
     <div className="grid grid-cols-7 gap-1 md:gap-1.5" aria-hidden="true">
       {dates.map((d) => (
-        <span key={d} className="w-[30px] text-center text-[11px] text-faint md:w-[34px]">
+        <span key={d} className="w-[38px] text-center text-[11px] text-faint md:w-[40px]">
           {dayInitial(d)}
         </span>
       ))}
@@ -34,7 +34,7 @@ function DayHeader({ dates }: { dates: string[] }) {
 function Cell({ cell, tone, onToggle, why }: { cell: HabitCell; tone: 'ok' | 'muted'; onToggle: () => void; why: string }) {
   const n = Number(cell.date.slice(8))
   const na = cell.applies === false
-  const fill = tone === 'ok' ? 'bg-ok text-white' : 'bg-muted text-surface'
+  const fill = tone === 'ok' ? 'bg-ok text-on-fill' : 'bg-muted text-surface'
   // Tidak berlaku menang atas centang: habit tidur di hari pasca-jaga tidak dihitung, jadi jangan tampak hijau.
   const done = cell.done && !na
   const state = na ? 'tidak berlaku' : done ? 'selesai' : 'belum'
@@ -45,7 +45,7 @@ function Cell({ cell, tone, onToggle, why }: { cell: HabitCell; tone: 'ok' | 'mu
       aria-label={`${dateLabel(cell.date)}: ${state}${cell.locked ? ', terkunci' : ''}`}
       aria-pressed={done}
       title={why || undefined}
-      className={`grid size-[30px] place-items-center rounded-[9px] text-[11px] font-medium tabular-nums transition md:size-[34px] ${
+      className={`relative grid size-[38px] place-items-center rounded-[10px] text-[12px] font-medium tabular-nums transition before:absolute before:-inset-[3px] before:content-[''] md:size-[40px] ${
         done ? fill : na ? 'text-faint' : 'bg-surface-2 text-muted'
       } ${cell.isToday ? 'outline-[1.5px] outline-text outline-solid' : ''} ${cell.locked ? 'opacity-70' : ''} ${cell.editable ? 'active:scale-95' : 'cursor-default'}`}
     >
@@ -340,7 +340,8 @@ export function HabitPage() {
       <PageTop title="Habit & ibadah" />
       <h1 className="mt-4 text-[26px] font-semibold tracking-tight md:hidden">Habit &amp; ibadah</h1>
       <p className="mt-1 text-[13px] text-muted md:mt-[26px]">
-        7 hari terakhir. Ketuk kotak untuk mengisi atau membatalkan. Habit hanya bisa diisi mundur 1 hari; yang lebih lama terkunci.
+        7 hari terakhir. Ketuk kotak untuk mengisi atau membatalkan. Centangan sampai {data?.backfillDays ?? 2} hari ke belakang masih
+        mengubah XP; hari yang lebih lama tetap bisa dicentang tanpa mengubah XP.
       </p>
       {data && (
         <div className="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-[1.3fr_1fr]">

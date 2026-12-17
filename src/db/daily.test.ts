@@ -181,7 +181,7 @@ describe('subtugas', () => {
 })
 
 describe('tipe hari otomatis', () => {
-  // Kamis 3 Des 2026 sebagai "hari ini": bawaan jendela isi mundur 1 hari = Rabu 2 – Kamis 3 Des.
+  // Kamis 3 Des 2026 sebagai "hari ini": bawaan jendela isi mundur 2 hari = Selasa 1 – Kamis 3 Des.
   const now = '2026-12-03'
   const chapter = {
     id: 'ch_tht',
@@ -199,7 +199,7 @@ describe('tipe hari otomatis', () => {
   it('mengisi stase di hari kerja selama ada stase berjalan, dan menandainya otomatis', async () => {
     await saveChapter(chapter)
     const filled = await autoFillDayTypes(now)
-    expect(filled).toEqual(['2026-12-02', '2026-12-03'])
+    expect(filled).toEqual(['2026-12-01', '2026-12-02', '2026-12-03'])
     expect(await typeOf('2026-12-03')).toBe('stase')
     expect((await db.days.get('#day:2026-12-03'))?.typeAuto).toBe(true)
   })

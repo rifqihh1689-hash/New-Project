@@ -20,7 +20,8 @@ export const DEFAULT_RULES: XpRules = {
   workEndLimit: '21.00',
   levelBase: 150,
   levelStep: 50,
-  backfillDays: 1,
+  // 2 hari: kemarin dan lusa masih bisa diisi, supaya sekali bolong tidak langsung terkunci.
+  backfillDays: 2,
   reviewXP: 50,
 }
 

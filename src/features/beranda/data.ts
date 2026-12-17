@@ -215,6 +215,8 @@ export async function loadBeranda(today: ISODate) {
       shift: snap.day?.jagaShift ?? null,
       date: today,
     }),
+    /** Hari pertama yang punya data (untuk tahu apakah "kemarin" sudah termasuk masa pakai). */
+    firstDate,
     /** Hari kemarin (untuk memasangkan jam tidur dengan jam bangun pagi ini). */
     yesterday: recentDays.find((d) => d.date === addDays(today, -1)) ?? null,
     /** Bahan jadwal terpadu hari ini (ritme + tentir + agenda + latihan + tidur); jam sekarang ditambahkan komponen. */

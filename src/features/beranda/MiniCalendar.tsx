@@ -1,7 +1,7 @@
 import { routeHref } from '../../app/router'
 import { DAY_SHORT, formatMonth, monthOf } from '../../domain/time'
 import { useKalender } from '../kalender/data'
-import { DAY_TYPE_COLORS } from './dayTypeColors'
+import { JAGA_FILL } from './dayTypeColors'
 
 /** Kalender kecil bulan ini di Beranda layar lebar: jaga berwarna, titik agenda. */
 export function MiniCalendar({ today }: { today: string }) {
@@ -26,7 +26,7 @@ export function MiniCalendar({ today }: { today: string }) {
             <span
               key={d}
               className={`relative grid h-7 place-items-center rounded-md tabular-nums ${inMonth ? '' : 'opacity-30'} ${d === today ? 'ring-1 ring-text' : ''} ${type === 'jaga' ? 'font-semibold text-white' : ''}`}
-              style={type === 'jaga' ? { background: DAY_TYPE_COLORS.jaga } : undefined}
+              style={type === 'jaga' ? { background: JAGA_FILL } : undefined}
             >
               {Number(d.slice(8))}
               {(data.eventCount.get(d) ?? 0) > 0 && <i className="absolute bottom-0.5 size-1 rounded-full bg-current" aria-hidden="true" />}

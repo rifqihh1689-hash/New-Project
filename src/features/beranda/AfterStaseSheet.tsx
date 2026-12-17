@@ -52,7 +52,7 @@ export function AfterStaseSheet({ data, open, onClose }: { data: BerandaData; op
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted">{i.minutes} menit</p>
-            {i.warn && <p className="mt-1 text-xs text-uang">{i.warn}</p>}
+            {i.warn && <p className="mt-1 text-xs text-uang-ink">{i.warn}</p>}
             {i.needsApply && (
               <button type="button" className="btn-primary mt-2 w-full py-2" onClick={() => void apply(i.to)}>
                 Terapkan {i.to}

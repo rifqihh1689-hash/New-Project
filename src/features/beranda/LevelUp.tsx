@@ -48,7 +48,7 @@ export function LevelUp({ level, tokens }: { level: number; tokens: number }) {
               }
             />
           ))}
-          <div className="animate-check-pop grid size-20 place-items-center rounded-full bg-tentir text-3xl font-bold text-white">
+          <div className="animate-check-pop grid size-20 place-items-center rounded-full bg-ok text-3xl font-bold text-on-fill">
             {shown}
           </div>
         </div>

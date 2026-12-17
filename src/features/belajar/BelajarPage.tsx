@@ -37,7 +37,7 @@ function Tiles({ data }: { data: BelajarData }) {
             style={{ width: `${Math.min(100, week.ratio * 100)}%` }}
           />
         </div>
-        <p className={`text-xs ${week.behind ? 'text-uang' : 'text-muted'}`}>
+        <p className={`text-xs ${week.behind ? 'text-uang-ink' : 'text-muted'}`}>
           {week.perDayLeft === 0
             ? 'Target minggu ini tercapai.'
             : week.behind
@@ -137,7 +137,7 @@ function History({ data, onEdit }: { data: BelajarData; onEdit: (l: StudyLog) =>
                   {sel.active && <SelectBox checked={sel.has(l.id)} />}
                   <span className="flex-1">
                     {l.system}
-                    {l.kind === 'tryout' && <span className="ml-1.5 text-[11px] text-tentir">tryout</span>}
+                    {l.kind === 'tryout' && <span className="ml-1.5 text-[11px] text-tentir-ink">tryout</span>}
                     <span className="block text-xs text-muted">
                       {formatDateShort(l.date)}
                       {l.note ? ` · ${l.note}` : ''}

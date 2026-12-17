@@ -19,7 +19,7 @@ import { detectPatientIdentity } from '../../domain/phi'
 import { addDays, addMonths, DAY_SHORT, formatDateLong, formatDateShort, formatMonth, monthOf, weekStart } from '../../domain/time'
 import { carryType, isWeekend, isWeekendJaga, JAGA_HARI_KERJA_RANGE, JAGA_SHIFTS, jagaLabel, type JagaShift } from '../../domain/jaga'
 import { DayTypePicker } from '../beranda/DayTypePicker'
-import { DAY_TYPE_COLORS } from '../beranda/dayTypeColors'
+import { DAY_TYPE_COLORS, JAGA_FILL } from '../beranda/dayTypeColors'
 import { useKalender, type KalenderData } from './data'
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
@@ -51,7 +51,7 @@ function Grid({ data, today, jagaMode, onPick }: { data: KalenderData; today: st
               className={`relative flex aspect-square min-h-11 flex-col items-center justify-center rounded-xl text-[13px] tabular-nums transition active:scale-95 ${
                 inMonth ? '' : 'opacity-35'
               } ${d === today ? 'ring-[1.5px] ring-text' : ''} ${type === 'jaga' ? 'font-semibold text-white' : 'bg-surface-2'}`}
-              style={type === 'jaga' ? { background: DAY_TYPE_COLORS.jaga } : undefined}
+              style={type === 'jaga' ? { background: JAGA_FILL } : undefined}
             >
               {Number(d.slice(8))}
               {/* Penanda shift untuk Sabtu/Minggu dan tanggal merah: P = pagi, M = malam, ? = belum dipilih. */}
@@ -145,7 +145,7 @@ function DayBody({ date, onClose }: { date: string; onClose: () => void }) {
         <div>
           <span className="label">Jadwal hari itu</span>
           <ScheduleList items={schedule.items} roles={roles} />
-          {schedule.conflicts.length > 0 && <p className="mt-1 text-xs text-uang">{schedule.conflicts.join(' ')}</p>}
+          {schedule.conflicts.length > 0 && <p className="mt-1 text-xs text-uang-ink">{schedule.conflicts.join(' ')}</p>}
         </div>
       )}
       <div>
@@ -342,7 +342,7 @@ export function KalenderPage() {
               <b className="font-semibold text-text">{data.stats.count} jaga</b> bulan ini
               {data.stats.backToBack > 0 && <span className="text-danger"> · {data.stats.backToBack}× jaga berurutan</span>}
               {data.stats.heavyWeeks.length > 0 && (
-                <span className="text-uang"> · minggu {data.stats.heavyWeeks.map(formatDateShort).join(', ')} berisi ≥ 3 jaga</span>
+                <span className="text-uang-ink"> · minggu {data.stats.heavyWeeks.map(formatDateShort).join(', ')} berisi ≥ 3 jaga</span>
               )}
             </p>
           </section>

@@ -1,3 +1,5 @@
+import { ChevronDown } from 'lucide-react'
+import { useMediaQuery } from '../../app/useMediaQuery'
 import { isWeekendJaga } from '../../domain/jaga'
 import { roleLookup } from '../../db/structure'
 import { dayTypeLabel } from '../../domain/dayType'
@@ -20,7 +22,11 @@ const clock = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')
  * yang sedang berjalan & berikutnya, pita 24 jam dengan penanda "sekarang", lalu tipe hari.
  * Warna latarnya mengikuti tipe hari.
  */
+/** Peringatan yang memang menyangkut hari ini dan boleh tetap jadi judul di HP. */
+const TODAY_WARN = new Set(['tidur-kurang', 'jadwal-bentrok', 'energi-rendah'])
+
 export function Hero({ data }: { data: BerandaData }) {
+  const wide = useMediaQuery('(min-width: 768px)')
   // Jadwal terpadu: ritme + sesi tentir + agenda + latihan terjadwal + jam tidur.
   const schedule = useSchedule(data)
   const minutes = schedule.minutes
@@ -65,9 +71,12 @@ export function Hero({ data }: { data: BerandaData }) {
     mutabaah: data.mutabaah.map((m) => ({ name: m.item.name, week: m.week })),
     conflicts: schedule.conflicts,
   })
-  const [top, ...rest] = insights
+  // HP: layar pertama untuk mengerjakan hari ini. Peringatan yang tidak bisa diselesaikan hari ini (soal mingguan,
+  // uang bulan ini, dst.) tidak dijadikan judul; judulnya arah hari (ritme), peringatannya dilipat.
+  const ritmeInsight: Insight = insights.find((x) => x.id === 'ritme') ?? { id: 'ritme', title: line, tone: 'info', priority: 0 }
+  const top = !wide && insights[0].tone === 'warn' && !TODAY_WARN.has(insights[0].id) ? ritmeInsight : insights[0]
   // Kalimat ritme tetap ada sebagai baris kecil terakhir (arah per tipe hari), temuan lain maksimal dua.
-  const more = rest.filter((x) => x.id !== 'ritme').slice(0, 2)
+  const more = insights.filter((x) => x.id !== 'ritme' && x.id !== top.id).slice(0, 2)
   const summary = blocks.map((b) => `${b.slot.time} ${b.slot.title}`).join(', ')
 
   return (
@@ -104,13 +113,26 @@ export function Hero({ data }: { data: BerandaData }) {
               Buka →
             </a>
           )}
-          {more.length > 0 && (
-            <ul className="mt-3 grid max-w-[560px] gap-1.5">
-              {more.map((x) => (
-                <InsightLine key={x.id} insight={x} />
-              ))}
-            </ul>
-          )}
+          {more.length > 0 &&
+            (wide ? (
+              <ul className="mt-3 grid max-w-[560px] gap-1.5">
+                {more.map((x) => (
+                  <InsightLine key={x.id} insight={x} />
+                ))}
+              </ul>
+            ) : (
+              <details className="group mt-2.5">
+                <summary className="inline-flex min-h-9 list-none items-center gap-1 text-[13px] text-muted [&::-webkit-details-marker]:hidden">
+                  {more.length} catatan lain
+                  <ChevronDown size={14} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <ul className="mt-1.5 grid gap-1.5">
+                  {more.map((x) => (
+                    <InsightLine key={x.id} insight={x} />
+                  ))}
+                </ul>
+              </details>
+            ))}
           {top.id !== 'ritme' && <p className="mt-2 max-w-[560px] text-[12.5px] leading-snug text-faint">{line}</p>}
         </div>
 

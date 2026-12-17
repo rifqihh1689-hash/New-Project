@@ -77,7 +77,7 @@ export function StudentsTab({ data, today }: { data: TentirPageData; today: stri
                       {sessions.length} sesi · {formatRupiah(summarize(sessions).fee)}
                       {s.rate ? ` · tarif ${formatRupiah(s.rate)}/j` : ''}
                       {unpaid.length ? (
-                        <span className="text-uang">
+                        <span className="text-uang-ink">
                           {' '}
                           · {unpaid.length} belum dibayar ({formatNumber(summarize(unpaid).hours, 1)} j)
                         </span>
@@ -106,7 +106,7 @@ export function StudentsTab({ data, today }: { data: TentirPageData; today: stri
                         onClick={() => setPkg(p)}
                       >
                         {p.name} · sisa {u.left}/{p.sessions}
-                        {!p.paid && <span className="text-uang">belum lunas</span>}
+                        {!p.paid && <span className="text-uang-ink">belum lunas</span>}
                       </button>
                     )
                   })}

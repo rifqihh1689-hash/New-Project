@@ -43,6 +43,7 @@ export async function loadHabitPage(today: ISODate) {
     })
   return {
     today,
+    backfillDays: rules.backfillDays,
     dates,
     dayTypes: new Map(dates.map((d) => [d, dayMap.get(d)?.type ?? null])),
     rows,

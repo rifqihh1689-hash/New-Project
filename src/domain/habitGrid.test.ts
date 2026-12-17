@@ -26,8 +26,8 @@ describe('grid habit 7 hari', () => {
   })
 
   it('lewat jendela isi mundur: terkunci (XP beku) tapi tetap bisa dicentang', () => {
-    expect(habitCell(study, '2026-11-04', day('stase'), undefined, TODAY, R)).toMatchObject({ editable: true, locked: false })
-    expect(habitCell(study, '2026-11-03', day('stase'), { done: true }, TODAY, R)).toMatchObject({
+    expect(habitCell(study, '2026-11-03', day('stase'), undefined, TODAY, R)).toMatchObject({ editable: true, locked: false })
+    expect(habitCell(study, '2026-11-02', day('stase'), { done: true }, TODAY, R)).toMatchObject({
       editable: true,
       locked: true,
       done: true,
