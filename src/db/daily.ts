@@ -185,7 +185,10 @@ export async function updateTask(id: string, changes: Partial<Omit<Task, 'id' | 
   }
   if (changes.start !== undefined || changes.end !== undefined) {
     const current = await db.tasks.get(id)
-    Object.assign(changes, taskClock(changes.start !== undefined ? changes.start : current?.start, changes.end !== undefined ? changes.end : current?.end))
+    Object.assign(
+      changes,
+      taskClock(changes.start !== undefined ? changes.start : current?.start, changes.end !== undefined ? changes.end : current?.end),
+    )
   }
   if (changes.subtasks) {
     changes.subtasks = changes.subtasks.map((st) => ({ ...st, title: st.title.trim() })).filter((st) => st.title)

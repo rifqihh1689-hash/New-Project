@@ -1,5 +1,32 @@
-/* Pengingat Levelo. Push datang tanpa isi; teksnya ditentukan dari jam WIB saat diterima. */
+/*
+ * Pengingat Levelo.
+ * - Push berisi (pengingat jadwal): JSON {title, body, tag, url}, sudah didekripsi oleh browser.
+ * - Push kosong (check-in malam / jam tidur pagi): teksnya ditentukan dari jam WIB saat diterima.
+ */
+function readNotice(event) {
+  try {
+    const n = event.data && event.data.json()
+    return n && typeof n.title === 'string' ? n : null
+  } catch {
+    return null
+  }
+}
+
 self.addEventListener('push', (event) => {
+  const notice = readNotice(event)
+  if (notice) {
+    const scope = self.registration.scope
+    event.waitUntil(
+      self.registration.showNotification(notice.title, {
+        body: notice.body || '',
+        tag: notice.tag || 'levelo-jadwal',
+        icon: `${scope}pwa-192x192.png`,
+        badge: `${scope}favicon-64x64.png`,
+        data: { url: `${scope}${notice.url || ''}` },
+      }),
+    )
+    return
+  }
   const hour = (new Date().getUTCHours() + 7) % 24
   const pagi = hour >= 3 && hour < 12
   const title = pagi ? 'Isi jam tidur semalam?' : 'Check-in malam, ±1 menit?'

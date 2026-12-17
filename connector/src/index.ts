@@ -7,7 +7,9 @@ import { dexieStore, type Env } from './dexie'
 import { handleMcp } from './mcp'
 import { sendPush, type PushEnv, type PushSub } from './push'
 import { DEFAULT_PROFILE, DEFAULT_RITME } from '../../src/db/defaults'
-import { dueReminder } from '../../src/domain/reminders'
+import { dueReminder, dueScheduleNotice } from '../../src/domain/reminders'
+import { wibMinutes } from '../../src/domain/time'
+import { todaySchedule } from './tools'
 import type { Chapter, Day, Profile } from '../../src/types'
 
 /** Perbandingan waktu-konstan supaya kunci tidak bisa ditebak lewat waktu respons. */
@@ -27,7 +29,11 @@ export function configProblem(env: Partial<Env>): string | null {
   return null
 }
 
-/** Dijalankan cron tiap 15 menit: kirim pengingat check-in malam / jam tidur pagi bila jatuh tempo. */
+/**
+ * Dijalankan cron tiap 15 menit: kirim pengingat check-in malam / jam tidur pagi (push kosong) dan
+ * pengingat jadwal 30 menit sebelum latihan, tugas berjam, dan agenda (push berisi, hanya ke perangkat
+ * yang kuncinya sudah tersimpan).
+ */
 export async function runReminders(env: Env & PushEnv, now: number, fetchFn: typeof fetch = fetch): Promise<string> {
   if (configProblem(env) || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_JWK) return 'lewati: konfigurasi belum lengkap'
   const store = dexieStore(env, fetchFn)
@@ -40,9 +46,20 @@ export async function runReminders(env: Env & PushEnv, now: number, fetchFn: typ
   ])
   const stored = profiles.find((p) => p.id === DEFAULT_PROFILE.id)
   const reminder = dueReminder(now, { days, ritme: { ...DEFAULT_RITME, ...stored?.ritme }, chapters })
-  if (!reminder) return 'tidak ada pengingat'
-  const results = await Promise.allSettled(subs.map((s) => sendPush(s, env, `qawwam-${reminder}`, now, fetchFn)))
-  return `${reminder}: ${results.map((r) => (r.status === 'fulfilled' ? r.value : 'galat')).join(', ')}`
+  const keyed = subs.filter((s) => s.p256dh && s.auth)
+  const day = keyed.length ? await todaySchedule(store, now) : null
+  const notice = day ? dueScheduleNotice(wibMinutes(now), day.dayType, day.items) : null
+  if (!reminder && !notice) return 'tidak ada pengingat'
+  const statuses = (results: PromiseSettledResult<number>[]) =>
+    results.map((r) => (r.status === 'fulfilled' ? r.value : 'galat')).join(', ')
+  const out: string[] = []
+  if (reminder)
+    out.push(`${reminder}: ${statuses(await Promise.allSettled(subs.map((s) => sendPush(s, env, `qawwam-${reminder}`, now, fetchFn))))}`)
+  if (notice)
+    out.push(
+      `jadwal: ${statuses(await Promise.allSettled(keyed.map((s) => sendPush(s, env, 'levelo-jadwal', now, fetchFn, JSON.stringify(notice)))))}`,
+    )
+  return out.join('; ')
 }
 
 export default {

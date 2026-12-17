@@ -31,7 +31,7 @@ Dibawa dari MBAPPE OS, ditambah aturan baru untuk sinkron dan Claude.
 | Prinsip | Artinya di Levelo |
 |---|---|
 | Wajib kecil, dalam opsional | Isian wajib ≤ 1 menit sehari (cukup supaya data valid dan streak aman). Perencanaan, statistik, game, dan Muhasabah boleh selama yang kamu mau. |
-| Tenang tapi hidup | Tampilan tenang, gamifikasi penuh tapi berbasis bukti (lihat Sistem game). Notifikasi lembut, maksimal 2 per hari, tidak ada di hari pasca-jaga. |
+| Tenang tapi hidup | Tampilan tenang, gamifikasi penuh tapi berbasis bukti (lihat Sistem game). Notifikasi lembut: check-in malam & jam tidur pagi, plus pengingat jadwal 30 menit sebelum latihan, tugas berjam, dan agenda; tidak ada saat jaga & pasca-jaga. |
 | Hadiah untuk pemulihan, bukan volume | Pengali tidur dari total tidur 24 jam (malam + qailulah). Rumus XP dari MBAPPE OS. |
 | Tipe hari menentukan isi | STASE / JAGA / PASCA-JAGA / LIBUR. Pasca-jaga hanya berisi pemulihan, tugas lain pindah ke besok. Jaga dan pasca-jaga tidak memutus streak. |
 | Mutaba'ah tanpa skor | Tidak masuk XP, level, streak. Hanya konsistensi 7 dan 30 hari. |
@@ -329,7 +329,9 @@ Makan & belanja dan impor jadwal dikerjakan lebih awal (saat Fase 1) karena dimi
 | Kalender & jadwal jaga: bulan dengan warna tipe hari, mode atur jaga (besoknya otomatis pasca bila kosong, batal ikut mengosongkan pasca), hitungan jaga + peringatan berurutan/minggu berat, agenda per hari, agenda hari ini di Beranda, kalender mini di layar lebar, impor/usulan jenis `agenda` | selesai |
 | Catatan: kartu warna (grid), cari semua kata, filter per peran, sematkan, jadikan tugas, cek identitas pasien, Catat cepat menebak peran | selesai |
 | Muhasabah bulanan: XP/lolos/tidur/jaga (dibanding bulan lalu bila bulan selesai), tren per minggu + tidur vs minggu berat jaga, per bidang (peran, habit, mutaba'ah, tentir, uang, dana jembatan, utang, latihan), refleksi + 3 prioritas bulan depan (tampil di Beranda), salin ringkasan untuk Claude, selesai mulai tgl 25 tanpa XP | selesai |
-| Dibuka bertahap, notifikasi push | belum |
+| Pengingat push: check-in malam & jam tidur pagi (push kosong), jadwal 30 menit sebelum latihan / tugas berjam / agenda (isi terenkripsi RFC 8291, digabung bila bersamaan), dikirim cron Worker tiap 15 menit, diam saat jaga & pasca | selesai |
+| Tugas berjam: jam mulai/selesai (bawaan 30 menit), masuk jadwal terpadu + bentrok, jam di daftar tugas, lewat usulan Claude (`tugas`/`ubah` dengan jam & sampai) | selesai |
+| Dibuka bertahap | belum |
 | Sistem game v2 (kampanye, 6 stat, quest pilihan, boss, koin, pencapaian, mode fokus) | belum; yang ada baru level, XP, streak, pengali, Raid |
 | Uang: transaksi, ringkasan bulanan, anggaran (aman/hampir habis/lewat, salin bulan lalu), berulang (mengejar bulan terlewat), dana jembatan & tabungan, utang, kategori, Catat cepat Uang, impor backup Dompetku | selesai (v1) |
 | Fase 2 | selesai (semua modul di atas) |
@@ -344,9 +346,7 @@ Sudah dikerjakan (PR #22 dan sesudahnya): jaga hari kerja 15.00–07.00 tanpa sh
 Belum:
 
 - **Makan ↔ jadwal:** menu hari ini belum muncul di linimasa (hanya di kartu Makan).
-- **Tugas berjam:** tugas belum punya jam, jadi belum ikut jadwal terpadu.
 - **XP dari sesi terjadwal:** sekarang XP latihan hanya lewat habit; sesi terjadwal di hari tanpa habit tidak memberi XP.
-- **Notifikasi** untuk butir jadwal (latihan, tentir, jam tidur).
 
 ## Belum diputuskan
 

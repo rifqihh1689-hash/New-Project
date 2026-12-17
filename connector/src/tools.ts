@@ -594,6 +594,13 @@ async function schedules(
   })
 }
 
+/** Jadwal terpadu hari ini (untuk pengingat cron). */
+export async function todaySchedule(store: Store, now: number) {
+  const today = dayKey(now)
+  const [day] = await schedules(store, await loadBase(store), today, today, wibMinutes(now), today)
+  return day
+}
+
 const getSchedule: ToolDef = {
   name: 'get_schedule',
   title: 'Jadwal terpadu',

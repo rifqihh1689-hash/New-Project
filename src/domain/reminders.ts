@@ -1,7 +1,7 @@
 import { ritmeSleepWindow } from './checkin'
 import { suggestDayType } from './dayType'
 import { carryType } from './jaga'
-import { effectiveRitme } from './ritme'
+import { effectiveRitme, slotOrder } from './ritme'
 import { addDays, dayKey, wibMinutes } from './time'
 import type { Chapter, Day, DayType, ISODate, RitmeSlot } from '../types'
 
@@ -40,4 +40,59 @@ export function dueReminder(now: number, input: ReminderInput): Reminder | null 
   if (!day?.checkedInAt && within(window.bed - 30)) return 'malam'
   if (day?.sleepNight == null && within(window.wake + 60)) return 'pagi'
   return null
+}
+
+/** Pengingat jadwal dikirim sekian menit sebelum butirnya mulai. */
+export const SCHEDULE_LEAD_MIN = 30
+
+/** Sumber jadwal yang diingatkan (pilihan pengguna): sesi latihan, tugas berjam, agenda. */
+const REMINDED = { latihan: '#/latihan', tugas: '#/tugas', agenda: '#/kalender' } as const
+type RemindedSource = keyof typeof REMINDED
+
+export interface ScheduleEntry {
+  time: string
+  until?: string | null
+  title: string
+  source: string
+  done?: boolean
+  id?: string
+}
+
+/** Isi notifikasi (JSON di push terenkripsi); dibaca `push-sw.js`. */
+export interface ScheduleNotice {
+  title: string
+  body: string
+  tag: string
+  url: string
+}
+
+/**
+ * Pengingat jadwal yang jatuh tempo di jendela cron ini: butir latihan / tugas berjam / agenda yang
+ * belum selesai dan mulai {@link SCHEDULE_LEAD_MIN} menit lagi. Beberapa butir bersamaan digabung jadi satu.
+ * Diam saat jaga dan pasca-jaga. `nowMin` = jam dinding WIB (menit), urutan hari dimulai 03.00.
+ */
+export function dueScheduleNotice(nowMin: number, dayType: DayType, items: ScheduleEntry[]): ScheduleNotice | null {
+  if (dayType === 'jaga' || dayType === 'pasca') return null
+  const now = nowMin < 180 ? nowMin + 1440 : nowMin
+  const due = items.filter((i) => {
+    if (!(i.source in REMINDED) || i.done) return false
+    const diff = now - (slotOrder(i.time) - SCHEDULE_LEAD_MIN)
+    return diff >= 0 && diff < REMINDER_WINDOW_MIN
+  })
+  if (!due.length) return null
+  if (due.length === 1) {
+    const [i] = due
+    return {
+      title: `${i.time} ${i.title}`,
+      body: `Mulai ${SCHEDULE_LEAD_MIN} menit lagi${i.until ? `, sampai ${i.until}` : ''}.`,
+      tag: `levelo-${i.source}-${i.id ?? i.time}`,
+      url: REMINDED[i.source as RemindedSource],
+    }
+  }
+  return {
+    title: `${due.length} jadwal ${SCHEDULE_LEAD_MIN} menit lagi`,
+    body: due.map((i) => `${i.time} ${i.title}`).join('\n'),
+    tag: `levelo-jadwal-${due[0].time}`,
+    url: '#/kalender',
+  }
 }

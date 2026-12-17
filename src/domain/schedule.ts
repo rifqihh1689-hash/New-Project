@@ -286,7 +286,9 @@ export function daySchedule(input: DayScheduleInput): DaySchedule {
   items.sort((a, b) => order(a.time) - order(b.time))
 
   // Bentrok antara hal yang berjam: kerja (stase), tentir, agenda, latihan, tugas berjam.
-  const hard = items.filter((i) => i.source === 'tentir' || i.source === 'agenda' || i.source === 'latihan' || i.source === 'tugas' || i.work)
+  const hard = items.filter(
+    (i) => i.source === 'tentir' || i.source === 'agenda' || i.source === 'latihan' || i.source === 'tugas' || i.work,
+  )
   const rank: Record<ScheduleSource, number> = { ritme: 0, tentir: 1, agenda: 2, latihan: 3, tugas: 4, tidur: 0 }
   for (let a = 0; a < hard.length; a++)
     for (let b = a + 1; b < hard.length; b++) {

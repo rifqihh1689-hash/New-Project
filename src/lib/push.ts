@@ -37,15 +37,40 @@ export async function enablePush(): Promise<void> {
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }))
+  await saveSubscription(sub)
+}
+
+const subKeys = (sub: PushSubscription) => {
+  const keys = sub.toJSON().keys ?? {}
+  return keys.p256dh && keys.auth ? { p256dh: keys.p256dh, auth: keys.auth } : {}
+}
+
+async function saveSubscription(sub: PushSubscription): Promise<void> {
   const existing = await db.pushSubs.filter((s) => s.endpoint === sub.endpoint).first()
   const now = Date.now()
   await db.pushSubs.put({
     id: existing?.id ?? createId('psh'),
     endpoint: sub.endpoint,
-    device: deviceLabel(),
+    device: existing?.device ?? deviceLabel(),
+    ...subKeys(sub),
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   })
+}
+
+/**
+ * Langganan lama (sebelum pengingat jadwal) tersimpan tanpa kunci, jadi belum bisa menerima push berisi.
+ * Dipanggil saat app dibuka: bila perangkat ini berlangganan dan catatannya belum punya kunci, lengkapi.
+ */
+export async function refreshPushKeys(): Promise<boolean> {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false
+  const sub = await currentSubscription()
+  if (!sub) return false
+  const stored = await db.pushSubs.filter((s) => s.endpoint === sub.endpoint).first()
+  const keys = subKeys(sub)
+  if (!stored || !keys.p256dh || (stored.p256dh === keys.p256dh && stored.auth === keys.auth)) return false
+  await saveSubscription(sub)
+  return true
 }
 
 /** Berhenti berlangganan di perangkat ini. */

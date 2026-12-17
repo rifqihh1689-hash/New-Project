@@ -704,6 +704,9 @@ export interface PushSub extends Stamped {
   endpoint: string
   /** Label perangkat, mis. "iPhone" atau "Android". */
   device: string
+  /** Kunci langganan untuk push berisi (pengingat jadwal), base64url. Langganan lama belum punya. */
+  p256dh?: string
+  auth?: string
 }
 
 // ---------- Berkas PPDS ----------

@@ -19,7 +19,7 @@ export function Ritme({ data, compact = false }: { data: BerandaData; compact?: 
       <h3 className="card-title flex-wrap">
         {compact && !all ? 'Sisa hari ini' : 'Jadwal hari ini'}{' '}
         <span className="text-[13px] font-medium text-faint">
-          {data.snap.day?.type ? 'ritme, tentir, agenda, latihan' : 'perkiraan, pilih tipe hari'}
+          {data.snap.day?.type ? 'ritme, tentir, agenda, latihan, tugas' : 'perkiraan, pilih tipe hari'}
         </span>
         {compact && now > 0 && (
           <button type="button" className="ml-auto text-[13px] font-normal text-faint hover:text-text" onClick={() => setAll(!all)}>

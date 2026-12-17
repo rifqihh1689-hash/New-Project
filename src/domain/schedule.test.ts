@@ -46,7 +46,9 @@ describe('jadwal terpadu', () => {
       }),
     )
     const t = s.items.filter((x) => x.source === 'tugas')
-    expect(t).toEqual([expect.objectContaining({ key: 'kk1', time: '20.00', until: '20.30', title: 'Soal 40', href: '#/tugas', done: false })])
+    expect(t).toEqual([
+      expect.objectContaining({ key: 'kk1', time: '20.00', until: '20.30', title: 'Soal 40', href: '#/tugas', done: false }),
+    ])
   })
 
   it('tugas berjam yang menabrak tentir ditandai (tugas yang digeser); yang sudah selesai tidak', () => {

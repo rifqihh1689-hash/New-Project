@@ -1150,7 +1150,9 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       const end = start && r.sampai ? normalizeClock(r.sampai) : null
       if (start && r.sampai && !end) return { error: `Jam selesai "${r.sampai}" tidak dikenali.` }
       return {
-        items: [{ kind, title, date, roleId: role('#role:koas') as string, important: yes(r.penting ?? ''), ...(start ? { start, end } : {}) }],
+        items: [
+          { kind, title, date, roleId: role('#role:koas') as string, important: yes(r.penting ?? ''), ...(start ? { start, end } : {}) },
+        ],
       }
     }
     case 'jaga': {

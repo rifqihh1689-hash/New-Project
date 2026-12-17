@@ -24,6 +24,7 @@ import { useTheme } from './features/settings/theme'
 import { ThemeContext } from './features/settings/theme-context'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from './db/db'
+import { refreshPushKeys } from './lib/push'
 
 // Beranda ikut bundel awal (halaman pertama); halaman lain dimuat saat dibuka, tetap ter-cache untuk offline.
 const BelajarPage = lazy(() => import('./features/belajar/BelajarPage').then((m) => ({ default: m.BelajarPage })))
@@ -131,6 +132,8 @@ function Shell() {
     void runRecurring(today)
     // Riwayat usulan lama diringkas supaya tidak menumpuk (judul & hasil tetap).
     void compactProposals()
+    // Langganan pengingat lama dilengkapi kuncinya supaya bisa menerima pengingat jadwal.
+    void refreshPushKeys().catch(() => false)
   }, [today])
 
   // Catatan harian dari Claude diterapkan begitu masuk (lewat sinkron), tanpa menunggu persetujuan.
