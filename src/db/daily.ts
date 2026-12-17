@@ -1,5 +1,5 @@
 import { autoDayType, isAllowedOnDayType } from '../domain/dayType'
-import { chapterOn } from '../domain/ritme'
+import { chapterOn, normalizeClock, slotOrder } from '../domain/ritme'
 import { applyMinutes } from '../domain/habitGrid'
 import { detectPatientIdentity } from '../domain/phi'
 import { addDays, weekStart } from '../domain/time'
@@ -126,6 +126,8 @@ export interface TaskDraft {
   size?: XpSize
   due?: ISODate | null
   source?: Task['source']
+  start?: string | null
+  end?: string | null
 }
 
 export class PatientIdentityError extends Error {
@@ -140,6 +142,14 @@ export function assertNoPatientIdentity(...texts: string[]): void {
     const reason = detectPatientIdentity(t)
     if (reason) throw new PatientIdentityError(reason)
   }
+}
+
+/** Jam tugas yang rapi: jam selesai hanya bila ada jam mulai dan lebih lambat. Kosong = tanpa jam. */
+export function taskClock(start: string | null | undefined, end: string | null | undefined): Pick<Task, 'start' | 'end'> {
+  const s = start ? normalizeClock(start) : null
+  if (!s) return { start: null, end: null }
+  const e = end ? normalizeClock(end) : null
+  return { start: s, end: e && slotOrder(e) > slotOrder(s) ? e : null }
 }
 
 export async function addTask(draft: TaskDraft): Promise<Task> {
@@ -159,6 +169,7 @@ export async function addTask(draft: TaskDraft): Promise<Task> {
     done: false,
     doneAt: null,
     source: draft.source ?? 'manual',
+    ...taskClock(draft.start, draft.end),
     createdAt: now,
     updatedAt: now,
   }
@@ -171,6 +182,10 @@ export async function updateTask(id: string, changes: Partial<Omit<Task, 'id' | 
     changes.title = changes.title.trim()
     if (!changes.title) throw new Error('Judul tugas kosong.')
     assertNoPatientIdentity(changes.title)
+  }
+  if (changes.start !== undefined || changes.end !== undefined) {
+    const current = await db.tasks.get(id)
+    Object.assign(changes, taskClock(changes.start !== undefined ? changes.start : current?.start, changes.end !== undefined ? changes.end : current?.end))
   }
   if (changes.subtasks) {
     changes.subtasks = changes.subtasks.map((st) => ({ ...st, title: st.title.trim() })).filter((st) => st.title)

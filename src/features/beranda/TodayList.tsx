@@ -147,6 +147,7 @@ function TodayRow({
       <div className="flex items-start gap-3 px-1 py-[9px]">
         <Check checked={done} disabled={other} onChange={onToggle} label={`Centang ${r.title}`} />
         <div className={`flex-1 transition-colors duration-300 ${done ? 'text-faint line-through' : ''}`}>
+          {r.task?.start && <span className="mr-1.5 text-[13px] text-muted tabular-nums">{r.task.start}</span>}
           {r.title}
           {other && <span className="ml-1.5 text-[11px] text-faint no-underline">selesai {formatDateShort(r.doneOn!)}</span>}
           {r.important && !done && (

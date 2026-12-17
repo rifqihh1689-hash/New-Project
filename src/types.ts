@@ -224,6 +224,10 @@ export interface Task extends Stamped {
   done: boolean
   doneAt: number | null
   source: 'manual' | 'claude'
+  /** Jam mulai (`HH.MM`), opsional: tugas berjam ikut jadwal terpadu & pengingat. */
+  start?: string | null
+  /** Jam selesai (`HH.MM`), opsional; tanpa ini dianggap 30 menit. */
+  end?: string | null
 }
 
 export interface Habit extends Stamped {

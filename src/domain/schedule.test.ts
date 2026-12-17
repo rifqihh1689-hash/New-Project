@@ -35,6 +35,29 @@ describe('jadwal terpadu', () => {
     expect(titles(input()).some((t) => /Tentir/.test(t))).toBe(false)
   })
 
+  it('tugas berjam masuk linimasa (bawaan 30 menit); tugas tanpa jam tidak', () => {
+    const s = daySchedule(
+      input({
+        tasks: [
+          { id: 'k1', date: D, start: '20.00', end: null, title: 'Soal 40', roleId: '#role:ukmppd', done: false },
+          { id: 'k2', date: D, start: null, end: null, title: 'Bayar kos', roleId: '#role:uang', done: false },
+          { id: 'k3', date: '2026-11-10', start: '20.00', end: null, title: 'Besok', roleId: '#role:koas', done: false },
+        ],
+      }),
+    )
+    const t = s.items.filter((x) => x.source === 'tugas')
+    expect(t).toEqual([expect.objectContaining({ key: 'kk1', time: '20.00', until: '20.30', title: 'Soal 40', href: '#/tugas', done: false })])
+  })
+
+  it('tugas berjam yang menabrak tentir ditandai (tugas yang digeser); yang sudah selesai tidak', () => {
+    const sessions = [{ id: 'a', date: D, start: '19.00', hours: 2, student: 'AB', topic: '' }]
+    const task = { id: 'k1', date: D, start: '19.30', end: '20.00', title: 'Soal 40', roleId: '#role:ukmppd', done: false }
+    const s = daySchedule(input({ sessions, tasks: [task] }))
+    expect(s.items.find((x) => x.source === 'tugas')?.warn).toMatch(/Bentrok dengan Tentir AB/)
+    expect(s.conflicts).toContain('Soal 40 19.30 bentrok dengan Tentir AB 19.00.')
+    expect(daySchedule(input({ sessions, tasks: [{ ...task, done: true }] })).conflicts).toEqual([])
+  })
+
   it('sesi tentir berjam menggantikan slot umum, dengan jam selesai & topik', () => {
     const s = daySchedule(input({ sessions: [{ id: 'a', date: D, start: '19.30', hours: 1.5, student: 'AB', topic: 'Anatomi' }] }))
     const t = s.items.filter((x) => x.source === 'tentir')

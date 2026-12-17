@@ -61,6 +61,20 @@ describe('hari & tugas', () => {
   })
 })
 
+describe('tugas berjam', () => {
+  it('jam dirapikan; jam selesai yang tidak lebih lambat dibuang; kosongkan jam mulai → jam selesai ikut kosong', async () => {
+    const t = await addTask({ title: 'Soal 40', date: '2026-11-09', start: '2000', end: '2030' })
+    expect(await db.tasks.get(t.id)).toMatchObject({ start: '20.00', end: '20.30' })
+    await updateTask(t.id, { end: '19.00' })
+    expect(await db.tasks.get(t.id)).toMatchObject({ start: '20.00', end: null })
+    await updateTask(t.id, { end: '21.00' })
+    await updateTask(t.id, { start: null })
+    expect(await db.tasks.get(t.id)).toMatchObject({ start: null, end: null })
+    const plain = await addTask({ title: 'Bayar kos', date: '2026-11-09' })
+    expect(await db.tasks.get(plain.id)).toMatchObject({ start: null, end: null })
+  })
+})
+
 describe('XP dari database', () => {
   it('menghitung tugas + habit otomatis dengan pengali tidur', async () => {
     await setDayType(TODAY, 'stase')

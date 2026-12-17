@@ -1,4 +1,4 @@
-import type { CalendarEvent, DayType, ISODate, PlannedWorkout, RitmeSlot, RunType, TentirSession, Workout } from '../types'
+import type { CalendarEvent, DayType, ISODate, PlannedWorkout, RitmeSlot, RunType, Task, TentirSession, Workout } from '../types'
 import { slotOrder } from './ritme'
 import { formatClock, sessionEnd } from './tentir'
 import { parseClock } from './time'
@@ -10,7 +10,7 @@ import type { Readiness } from './training'
  * bangun. Satu fungsi murni, dipakai Beranda, Kalender, dan connector, supaya semuanya melihat hari yang sama.
  */
 
-export type ScheduleSource = 'ritme' | 'tentir' | 'agenda' | 'latihan' | 'tidur'
+export type ScheduleSource = 'ritme' | 'tentir' | 'agenda' | 'latihan' | 'tugas' | 'tidur'
 
 /** Kompatibel dengan `RitmeSlot`, jadi pita 24 jam dan "sekarang/berikutnya" memakainya apa adanya. */
 export interface ScheduleItem extends RitmeSlot {
@@ -19,7 +19,7 @@ export interface ScheduleItem extends RitmeSlot {
   key: string
   /** Rute untuk menindaklanjuti (`#/…`). */
   href?: string
-  /** Sesi latihan sudah dicatat. */
+  /** Sesi latihan sudah dicatat / tugas sudah dicentang. */
   done?: boolean
   /** Bentrok atau hal yang perlu diputuskan (ditampilkan mencolok). */
   warn?: string
@@ -32,6 +32,8 @@ export const TENTIR_ROLE_ID = '#role:tentir'
 export const RECOVERY_ROLE_ID = '#role:pulih'
 
 const DAY_END = 27 * 60
+/** Lama tugas berjam tanpa jam selesai. */
+export const TASK_DEFAULT_MIN = 30
 const order = (clock: string) => slotOrder(clock)
 /** Menit urutan (180…1620) → `HH.MM`. */
 export const orderClock = (m: number) => formatClock(((Math.round(m) % 1440) + 1440) % 1440)
@@ -141,6 +143,8 @@ export interface DayScheduleInput {
   events: Pick<CalendarEvent, 'id' | 'date' | 'start' | 'end' | 'title' | 'roleId'>[]
   planned: PlannedWorkout[]
   workouts: Pick<Workout, 'date' | 'kind'>[]
+  /** Tugas tanggal ini; yang berjam masuk linimasa. */
+  tasks?: Pick<Task, 'id' | 'date' | 'start' | 'end' | 'title' | 'roleId' | 'done'>[]
   /** Minggu ini punya jadwal latihan: slot "Olahraga" umum di ritme diganti sesi yang terjadwal. */
   planActive: boolean
   sleep?: SleepInput
@@ -255,6 +259,20 @@ export function daySchedule(input: DayScheduleInput): DaySchedule {
     items.push(item)
   }
 
+  for (const t of (input.tasks ?? []).filter((x) => x.date === date && x.start && parseClock(x.start) != null)) {
+    const start = parseClock(t.start!)!
+    items.push({
+      source: 'tugas',
+      key: `k${t.id}`,
+      time: t.start!,
+      until: t.end ?? formatClock((start + TASK_DEFAULT_MIN) % 1440),
+      title: t.title,
+      roleId: t.roleId,
+      href: '#/tugas',
+      done: t.done,
+    })
+  }
+
   if (sleep && !nightSlot)
     items.push({
       source: 'tidur',
@@ -267,9 +285,9 @@ export function daySchedule(input: DayScheduleInput): DaySchedule {
 
   items.sort((a, b) => order(a.time) - order(b.time))
 
-  // Bentrok antara hal yang tidak bisa digeser: kerja (stase), tentir, agenda berjam, latihan.
-  const hard = items.filter((i) => i.source === 'tentir' || i.source === 'agenda' || i.source === 'latihan' || i.work)
-  const rank: Record<ScheduleSource, number> = { ritme: 0, tentir: 1, agenda: 2, latihan: 3, tidur: 0 }
+  // Bentrok antara hal yang berjam: kerja (stase), tentir, agenda, latihan, tugas berjam.
+  const hard = items.filter((i) => i.source === 'tentir' || i.source === 'agenda' || i.source === 'latihan' || i.source === 'tugas' || i.work)
+  const rank: Record<ScheduleSource, number> = { ritme: 0, tentir: 1, agenda: 2, latihan: 3, tugas: 4, tidur: 0 }
   for (let a = 0; a < hard.length; a++)
     for (let b = a + 1; b < hard.length; b++) {
       const x = hard[a]
@@ -277,7 +295,7 @@ export function daySchedule(input: DayScheduleInput): DaySchedule {
       if (x.source === 'ritme' && y.source === 'ritme') continue
       if (x.done || y.done) continue
       if (!overlaps(spanOf(x, 60), spanOf(y, 60))) continue
-      // Yang ditandai: yang paling mudah digeser (latihan, lalu agenda, lalu tentir).
+      // Yang ditandai: yang paling mudah digeser (tugas, latihan, lalu agenda, lalu tentir).
       const [flag, other] = rank[x.source] >= rank[y.source] ? [x, y] : [y, x]
       const text = `Bentrok dengan ${other.title} ${other.time}${other.until ? `–${other.until}` : ''}.`
       if (!flag.warn) flag.warn = text

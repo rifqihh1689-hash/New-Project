@@ -134,7 +134,7 @@ export async function applyImport(items: ImportItem[]): Promise<ImportSummary> {
       sum.tugasSkipped++
       continue
     }
-    await addTask({ title: it.title, date: it.date, roleId: it.roleId, important: it.important })
+    await addTask({ title: it.title, date: it.date, roleId: it.roleId, important: it.important, start: it.start, end: it.end })
     sum.tugas++
   }
 

@@ -85,6 +85,12 @@ describe('impor', () => {
     expect(rows[0].item).toMatchObject({ kind: 'tugas', title: 'Bayar kos', date: '2026-11-30', roleId: '#role:uang', important: true })
   })
 
+  it('tugas boleh berjam (jam/sampai); jam yang tidak dikenali ditolak', () => {
+    const rows = parseImport('jenis,judul,tanggal,jam,sampai\ntugas,Soal 40,12/11,2000,2030\ntugas,Baca,12/11,jam 8,', ctx)
+    expect(rows[0].item).toMatchObject({ kind: 'tugas', title: 'Soal 40', start: '20.00', end: '20.30' })
+    expect(rows[1].error).toMatch(/Jam "jam 8"/)
+  })
+
   it('baris salah diberi alasan dengan nomor baris, identitas pasien ditandai', () => {
     const rows = parseImport('jenis,tanggal,judul\ntugas,besok?,Laporan\nterbang,,x\ntugas,12/11,FU Tn. Budi', ctx)
     expect(rows[0]).toMatchObject({ line: 2, error: expect.stringMatching(/Tanggal/) })

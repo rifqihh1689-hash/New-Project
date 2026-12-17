@@ -140,7 +140,7 @@ export interface EditChanges {
 /** Data terkini untuk memeriksa item ubah/hapus (id harus ada) dan menampilkan keadaan sebelumnya. */
 export interface EditRefs {
   events: Pick<CalendarEvent, 'id' | 'title' | 'date' | 'start' | 'end' | 'roleId'>[]
-  tasks: Pick<Task, 'id' | 'title' | 'date' | 'roleId' | 'important' | 'done'>[]
+  tasks: Pick<Task, 'id' | 'title' | 'date' | 'roleId' | 'important' | 'done' | 'start'>[]
   planned: Pick<PlannedWorkout, 'id' | 'date' | 'kind' | 'start' | 'minutes' | 'day' | 'run'>[]
   /** Tanggal yang bertipe jaga. */
   jaga: { date: ISODate; shift?: JagaShift | null }[]
@@ -210,7 +210,7 @@ export type ImportItem =
       roleId: string
       note?: string
     }
-  | { kind: 'tugas'; title: string; date: ISODate; roleId: string; important: boolean }
+  | { kind: 'tugas'; title: string; date: ISODate; roleId: string; important: boolean; start?: string | null; end?: string | null }
   | { kind: 'jaga'; date: ISODate; shift?: JagaShift }
   | { kind: 'agenda'; title: string; date: ISODate; start: string | null; end: string | null; roleId: string | null }
   | { kind: 'stase'; name: string; start: ISODate; end: ISODate; masuk?: string; pulang?: string; weight: Chapter['weight'] }
@@ -526,7 +526,7 @@ export function describeRecord(
     }
     case 'tugas': {
       const t = rec as EditRefs['tasks'][number]
-      return `${formatDateShort(t.date)} · ${t.title} · ${roleName(t.roleId)}${t.important ? ' · penting' : ''}${t.done ? ' · selesai' : ''}`
+      return `${formatDateShort(t.date)}${t.start ? ` ${t.start}` : ''} · ${t.title} · ${roleName(t.roleId)}${t.important ? ' · penting' : ''}${t.done ? ' · selesai' : ''}`
     }
     case 'sesi': {
       const p = rec as EditRefs['planned'][number]
@@ -627,13 +627,13 @@ function editRow(kind: 'ubah' | 'hapus', r: Rec, ctx: ImportContext): { items?: 
     if (!roleId && target === 'tugas') return { error: 'Tugas harus punya peran.' }
     changes.roleId = roleId
   }
-  if (target !== 'tugas' && has('jam')) {
+  if (has('jam')) {
     const start = r.jam.trim() ? normalizeClock(r.jam) : null
     if (r.jam.trim() && !start) return { error: `Jam "${r.jam}" tidak dikenali (contoh 08.00).` }
     if (!start && target === 'sesi') return { error: 'Sesi latihan harus punya jam mulai.' }
     changes.start = start
   }
-  if (target === 'agenda' && has('sampai')) {
+  if ((target === 'agenda' || target === 'tugas') && has('sampai')) {
     const end = r.sampai.trim() ? normalizeClock(r.sampai) : null
     if (r.sampai.trim() && !end) return { error: `Jam selesai "${r.sampai}" tidak dikenali.` }
     changes.end = end
@@ -650,7 +650,7 @@ function editRow(kind: 'ubah' | 'hapus', r: Rec, ctx: ImportContext): { items?: 
         target === 'agenda'
           ? 'judul, tanggal, jam, sampai, peran'
           : target === 'tugas'
-            ? 'judul, tanggal, peran, penting'
+            ? 'judul, tanggal, jam, sampai, peran, penting'
             : 'tanggal, jam, menit'
       }.`,
     }
@@ -1145,7 +1145,13 @@ function rowToItems(r: Rec, ctx: ImportContext): { items?: ImportItem[]; error?:
       if (!title) return { error: 'Judul tugas kosong.' }
       const date = parseDate(r.tanggal ?? '', ctx.today)
       if (!date) return { error: `Tanggal "${r.tanggal ?? ''}" tidak dikenali (contoh 2026-11-12 atau 12/11).` }
-      return { items: [{ kind, title, date, roleId: role('#role:koas') as string, important: yes(r.penting ?? '') }] }
+      const start = r.jam ? normalizeClock(r.jam) : null
+      if (r.jam && !start) return { error: `Jam "${r.jam}" tidak dikenali (contoh 19.00).` }
+      const end = start && r.sampai ? normalizeClock(r.sampai) : null
+      if (start && r.sampai && !end) return { error: `Jam selesai "${r.sampai}" tidak dikenali.` }
+      return {
+        items: [{ kind, title, date, roleId: role('#role:koas') as string, important: yes(r.penting ?? ''), ...(start ? { start, end } : {}) }],
+      }
     }
     case 'jaga': {
       const date = parseDate(r.tanggal ?? '', ctx.today)
@@ -1462,7 +1468,7 @@ export function describeItem(
     case 'habit':
       return `${item.name} · ${days(item.weekdays)}${item.minutes ? ` · ${item.minutes} mnt` : ''} · ${roleName(item.roleId)}`
     case 'tugas':
-      return `${formatDateShort(item.date)} · ${item.title} · ${roleName(item.roleId)}${item.important ? ' · penting' : ''}`
+      return `${formatDateShort(item.date)}${item.start ? ` ${item.start}${item.end ? `–${item.end}` : ''}` : ''} · ${item.title} · ${roleName(item.roleId)}${item.important ? ' · penting' : ''}`
     case 'jaga':
       if (!isWeekend(item.date) && !item.shift) return `Jaga ${JAGA_HARI_KERJA_RANGE} ${formatDateShort(item.date)}`
       return `${jagaLabel(item.shift)}${item.shift ? ` ${JAGA_SHIFTS[item.shift].range}` : ' (shift belum dipilih)'} ${formatDateShort(item.date)}`

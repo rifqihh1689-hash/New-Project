@@ -120,6 +120,9 @@ export async function applyEdits(items: EditItem[]): Promise<{ changed: number; 
         if (c.date) changes.date = c.date
         if (c.roleId) changes.roleId = c.roleId
         if (c.important !== undefined) changes.important = c.important
+        if (c.start !== undefined) changes.start = c.start
+        // Jam mulai dikosongkan → jam selesai ikut kosong (diatur updateTask).
+        if (c.end !== undefined) changes.end = c.end
         await updateTask(it.id, changes)
         out.changed++
       }

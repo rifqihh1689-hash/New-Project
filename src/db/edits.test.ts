@@ -169,6 +169,16 @@ describe('ubah/hapus lewat usulan', () => {
     expect(await db.transactions.get(trxId)).toMatchObject({ amount: 85000 })
   })
 
+  it('ubah tugas: beri jam, lalu kosongkan', async () => {
+    const task = await addTask({ title: 'Soal 40', date: '2026-12-14', roleId: '#role:ukmppd' })
+    const beri = await addProposal('Beri jam', [{ jenis: 'ubah', objek: 'tugas', id: task.id, jam: '20.00', sampai: '21.00' }])
+    await approveMany([beri.id], TODAY)
+    expect(await db.tasks.get(task.id)).toMatchObject({ start: '20.00', end: '21.00' })
+    const hapusJam = await addProposal('Tanpa jam', [{ jenis: 'ubah', objek: 'tugas', id: task.id, jam: '' }])
+    await approveMany([hapusJam.id], TODAY)
+    expect(await db.tasks.get(task.id)).toMatchObject({ start: null, end: null })
+  })
+
   it('persetujuan massal melewati usulan yang berisi hapus', async () => {
     const task = await addTask({ title: 'Baca jurnal', date: '2026-12-14', roleId: '#role:orto' })
     const aman = await addProposal('Aman', [{ jenis: 'ubah', objek: 'tugas', id: task.id, judul: 'Baca jurnal 2' }])

@@ -512,13 +512,14 @@ async function schedules(
   nowMinutes: number,
   today: string,
 ) {
-  const [days, chapters, sessions, events, planned, workouts] = await Promise.all([
+  const [days, chapters, sessions, events, planned, workouts, tasks] = await Promise.all([
     store.all<Day>('days'),
     store.all<Chapter>('chapters'),
     store.all<TentirSession>('tentirSessions'),
     store.all<CalendarEvent>('events'),
     store.all<PlannedWorkout>('plannedWorkouts'),
     store.all<Workout>('workouts'),
+    store.all<Task>('tasks'),
   ])
   const dates: string[] = []
   for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d)
@@ -553,6 +554,7 @@ async function schedules(
       events,
       planned,
       workouts,
+      tasks,
       planActive: planned.some((p) => p.date >= monday && p.date <= addDays(monday, 6)),
       sleep: {
         wake: morning(ritmeOf(i + 1)) ?? morning(ritme),
@@ -577,9 +579,13 @@ async function schedules(
         source: x.source,
         ...(x.note ? { note: x.note } : {}),
         ...(x.warn ? { warn: x.warn } : {}),
-        ...(x.source === 'latihan' ? { done: !!x.done } : {}),
+        ...(x.source === 'latihan' || x.source === 'tugas' ? { done: !!x.done } : {}),
         // id untuk propose "ubah"/"hapus".
-        ...(x.source === 'agenda' ? { id: x.key.slice(1) } : x.source === 'latihan' && x.planned ? { id: x.planned.id } : {}),
+        ...(x.source === 'agenda' || x.source === 'tugas'
+          ? { id: x.key.slice(1) }
+          : x.source === 'latihan' && x.planned
+            ? { id: x.planned.id }
+            : {}),
       })),
       allDay: s.allDay.map((x) => ({ id: x.id, title: x.title })),
       conflicts: s.conflicts,
@@ -592,7 +598,7 @@ const getSchedule: ToolDef = {
   name: 'get_schedule',
   title: 'Jadwal terpadu',
   description:
-    'Jadwal terpadu per hari (bawaan: hari ini + 6 hari; maks. 14 hari): ritme tipe hari digabung sesi tentir, agenda, sesi latihan terjadwal, dan jam tidur paling lambat (dari jam bangun & qailulah). Tiap butir punya jam, sumber (ritme/tentir/agenda/latihan/tidur), dan peringatan bentrok; agenda (juga yang seharian di allDay) dan sesi latihan membawa id untuk propose "ubah"/"hapus". Bila pengguna mengetuk checkpoint harian (Selesai stase / Selesai tentir / Mau tidur / Bangun), jam nyatanya ada di `checkpoint`; jam pulang nyata sudah menggeser qailulah & blok belajar di hari itu. Pakai ini untuk mencari jam kosong sebelum mengusulkan sesi latihan, tentir, atau agenda.',
+    'Jadwal terpadu per hari (bawaan: hari ini + 6 hari; maks. 14 hari): ritme tipe hari digabung sesi tentir, agenda, sesi latihan terjadwal, tugas berjam, dan jam tidur paling lambat (dari jam bangun & qailulah). Tiap butir punya jam, sumber (ritme/tentir/agenda/latihan/tugas/tidur), dan peringatan bentrok; agenda (juga yang seharian di allDay), sesi latihan, dan tugas berjam membawa id untuk propose "ubah"/"hapus". Bila pengguna mengetuk checkpoint harian (Selesai stase / Selesai tentir / Mau tidur / Bangun), jam nyatanya ada di `checkpoint`; jam pulang nyata sudah menggeser qailulah & blok belajar di hari itu. Pakai ini untuk mencari jam kosong sebelum mengusulkan sesi latihan, tentir, atau agenda.',
   inputSchema: {
     type: 'object',
     properties: {

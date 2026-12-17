@@ -8,6 +8,7 @@ const SOURCE_LABEL: Record<Exclude<ScheduleSource, 'ritme'>, string> = {
   tentir: 'Tentir',
   agenda: 'Agenda',
   latihan: 'Latihan',
+  tugas: 'Tugas',
   tidur: 'Pulih',
 }
 

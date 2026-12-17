@@ -52,6 +52,7 @@ export function TaskRow({ task: t, role, onEdit, onMove, compact, select }: Prop
             onClick={() => onEdit(t)}
             className={`flex-1 text-left transition-colors duration-300 ${t.done ? 'text-faint line-through' : ''}`}
           >
+            {t.start && <span className="mr-1.5 text-[13px] text-muted tabular-nums">{t.start}</span>}
             {t.title}
             {t.important && !t.done && (
               <span

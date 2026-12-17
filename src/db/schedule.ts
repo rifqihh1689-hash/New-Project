@@ -273,7 +273,7 @@ export interface DayScheduleData {
  */
 export async function loadDaySchedule(date: ISODate): Promise<DayScheduleData> {
   const week = weekDates(date)
-  const [profile, chapters, stored, sessions, events, planned, workouts] = await Promise.all([
+  const [profile, chapters, stored, sessions, events, planned, workouts, tasks] = await Promise.all([
     loadProfile(),
     db.chapters.toArray(),
     db.days.bulkGet([privateId.day(addDays(date, -1)), privateId.day(date), privateId.day(addDays(date, 1))]),
@@ -281,6 +281,7 @@ export async function loadDaySchedule(date: ISODate): Promise<DayScheduleData> {
     db.events.where('date').equals(date).toArray(),
     db.plannedWorkouts.where('date').between(week[0], week[6], true, true).toArray(),
     db.workouts.where('date').equals(date).toArray(),
+    db.tasks.where('date').equals(date).toArray(),
   ])
   const rules = rulesOf(profile)
   const [prev, day, next] = stored
@@ -306,6 +307,7 @@ export async function loadDaySchedule(date: ISODate): Promise<DayScheduleData> {
       events,
       planned: planned.filter((p) => p.date === date),
       workouts,
+      tasks,
       planActive: planned.length > 0,
       sleep: { wake, target: rules.sleepQuestMin, napLogged: day?.nap ?? 0 },
       readiness: readiness(day?.type ?? null, sleepTotal(day?.sleepNight ?? null, day?.nap ?? 0, rules)),
