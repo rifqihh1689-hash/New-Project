@@ -1,6 +1,7 @@
 import { useToast } from '../../components/toast-context'
 import { setEnergy } from '../../db/daily'
 import { ENERGY_LABELS, ENERGY_LEVELS } from '../../domain/energy'
+import { dayInitial } from '../../domain/habitGrid'
 import { addDays } from '../../domain/time'
 import type { BerandaData } from './data'
 
@@ -47,17 +48,10 @@ export function EnergyCard({ data }: { data: BerandaData }) {
       <div className="mt-3 flex items-end gap-1.5" aria-label="Energi 7 hari terakhir">
         {energy.recent.map((e, i) => (
           <div key={i} className="flex flex-1 flex-col items-center gap-1" title={e ? `${ENERGY_LABELS[e - 1]} (${e})` : 'tidak dicatat'}>
-            <div className="h-8 w-full rounded-md bg-track">
-              {e != null && (
-                <div
-                  className="w-full rounded-md"
-                  style={{ height: `${(e / 5) * 100}%`, background: TONE[e - 1], marginTop: `${100 - (e / 5) * 100}%` }}
-                />
-              )}
+            <div className="flex h-8 w-full flex-col justify-end overflow-hidden rounded-md bg-track">
+              {e != null && <div className="w-full rounded-md" style={{ height: `${(e / 5) * 100}%`, background: TONE[e - 1] }} />}
             </div>
-            <span className="text-[10.5px] text-faint">
-              {'MSSRKJS'[(new Date(`${addDays(data.today, i - 6)}T00:00:00Z`).getUTCDay() + 6) % 7]}
-            </span>
+            <span className="text-[10.5px] text-faint">{dayInitial(addDays(data.today, i - 6))}</span>
           </div>
         ))}
       </div>
