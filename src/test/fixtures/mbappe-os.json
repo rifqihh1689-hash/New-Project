@@ -48,7 +48,7 @@
     "careerMinHours": 2
   },
   "finance": {
-    "debtInitial": 25000000,
+    "debtInitial": 1000000,
     "debtTargetDate": "2027-09-30",
     "bridgeTarget": 10000000,
     "bridgeTargetDate": "2026-12-31"
@@ -1355,21 +1355,21 @@
   },
   "weekly": {
     "2026-10-12": {
-      "debt": 25000000,
+      "debt": 1000000,
       "bridge": 1500000,
       "leads": 1,
       "priorities": ["", "", ""],
       "raidDone": false
     },
     "2026-10-19": {
-      "debt": 24400000,
+      "debt": 900000,
       "bridge": 2000000,
       "leads": 2,
       "priorities": ["", "", ""],
       "raidDone": false
     },
     "2026-10-26": {
-      "debt": 23800000,
+      "debt": 800000,
       "bridge": 2600000,
       "leads": 3,
       "priorities": ["Kirim draf protokol SR", "Tidur ≥6 jam di 5 malam non-jaga", "3 sesi tentir selesai ≤21.00"],
@@ -1381,8 +1381,8 @@
         "avgNap": 0.3333333333333333,
         "bridge": 2600000,
         "bridgePrev": 2000000,
-        "debt": 23800000,
-        "debtPrev": 24400000,
+        "debt": 800000,
+        "debtPrev": 900000,
         "leads": 3,
         "tJam": 4.5,
         "tSesi": 3,

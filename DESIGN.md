@@ -51,7 +51,7 @@ Dibawa dari MBAPPE OS, ditambah aturan baru untuk sinkron dan Claude.
 | Ortopedi | oranye | systematic review, IELTS, portofolio PPDS |
 | Tentir | hijau | sesi, jam vs kapasitas, pemasukan |
 | Tubuh & pulih | toska | tidur, qailulah, olahraga |
-| Uang & rumah | kuning | utang, dana jembatan, tagihan |
+| Uang & rumah | kuning | dana jembatan, tagihan |
 
 Ibadah sengaja **bukan** peran (peran ikut dihitung). Mutaba'ah punya tempat sendiri.
 Peran tidak dihapus, hanya diarsipkan; nama dan warna bisa diganti di Setelan.
@@ -133,7 +133,7 @@ Tentir+ (tab Sesi · Murid · Slot · Materi):
 - **Flashcard UKMPPD.** Kartu dengan pengulangan berjarak, dibuat Claude dari catatan. Target 15 menit per hari.
 - **Berkas PPDS.** Daftar dokumen dan tenggat: STR, sertifikat, nilai, surat rekomendasi, IELTS, publikasi.
 - **Produk digital (sederhana).** Catatan produk dan penjualan, supaya terlihat penghasilan per jam kerja.
-- **Di luar app:** rekening dengan fitur kantong dan autodebet (cicilan utang, dana jembatan, uang harian) supaya uang terbagi otomatis begitu masuk.
+- **Di luar app:** rekening dengan fitur kantong dan autodebet (tagihan, dana jembatan, uang harian) supaya uang terbagi otomatis begitu masuk.
 
 ## Impor jadwal
 
@@ -180,7 +180,7 @@ Berbasis bukti: game fiction dan interaksi sosial memperbesar efek pada perilaku
 - **Karakter.** Level, 6 stat (dari MBAPPE OS), status effect (Sleep Debt, Pasca-jaga, Overtime).
 - **Peta penguasaan UKMPPD.** Pohon keahlian per sistem organ. Levelnya naik dari akurasi soal dan flashcard, bukan sekadar jumlah, supaya rasa mampu terasa nyata.
 - **Quest.** Quest harian otomatis per tipe hari, quest mingguan, Main Quest ≤ 3. Kamu memilih dari beberapa pilihan quest (kebebasan memilih).
-- **Boss.** Utang (HP turun tiap bayar), tryout bulanan (mini-boss), UKMPPD Feb 2028 (final boss dengan hitung mundur).
+- **Boss.** Target keuangan (HP turun tiap setor), tryout bulanan (mini-boss), UKMPPD Feb 2028 (final boss dengan hitung mundur).
 - **Streak + shield.** Jaga dan pasca-jaga netral, tidak memutus streak.
 - **Muhasabah = Weekly Raid.** Selesai sekali seminggu (Sabtu–Selasa, minimal satu prioritas) memberi +50 XP.
 - **Koin → hadiah nyata** yang kamu tentukan sendiri (dari MBAPPE OS: rewards & claims). Saat ini: 1 token per naik level; koin per hari menyusul di sistem game v2.
@@ -259,7 +259,7 @@ Semua kunci primer berupa string yang dibuat otomatis oleh app (syarat Dexie Clo
 - **Kapan saja:** Catat cepat (Tugas / Catatan / Uang / Tentir) dari kolom di atas atau tombol `+`.
 - **Hari libur:** susun menu minggu ini, belanja, masak lauk beberapa hari.
 - **Minggu malam — Muhasabah mingguan (15–30 menit):** di app atau lewat Claude. Hasil: 3 prioritas minggu depan (tampil di Beranda).
-- **Awal bulan — Muhasabah bulanan:** lewat Claude. Tren tidur vs jaga, progres UKMPPD, proyeksi utang dan tabungan.
+- **Awal bulan — Muhasabah bulanan:** lewat Claude. Tren tidur vs jaga, progres UKMPPD, proyeksi keuangan.
   - **Laporan dampak (N-of-1):** bandingkan periode sebelum (data MBAPPE OS) dan sesudah Levelo untuk 3 indikator utama: % tugas inti selesai per minggu, soal UKMPPD per minggu + akurasi tryout, rata-rata tidur 24 jam. Laporkan effect size + 95% CI dan tren (interrupted time series) dengan kovariat bobot stase dan jumlah jaga, bukan sekadar p-value. Butuh ±3–6 bulan data per periode supaya efek sedang bisa terdeteksi. Angka mingguan yang dibutuhkan sudah disimpan di tiap Muhasabah.
 - **Desain berbasis bukti:** rencana di "Ritme hari ini" ditulis dalam format jika–maka ("jika pulang stase, maka qailulah 60 menit"); progres dicatat dan bisa dibagikan ke orang yang dipercaya; gamifikasi dirancang untuk rasa mampu, kebebasan memilih, dan keterhubungan.
 

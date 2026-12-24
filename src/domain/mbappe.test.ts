@@ -63,7 +63,7 @@ describe('konversi MBAPPE OS', () => {
       priorities: ['Kirim draf protokol SR', 'Tidur ≥6 jam di 5 malam non-jaga', '3 sesi tentir selesai ≤21.00'],
     })
     expect(raid.numbers.xp).toBe(276)
-    expect(plan.debts[0]).toMatchObject({ initial: 25_000_000, payments: [{ amount: 1_200_000 }] })
+    expect(plan.debts[0]).toMatchObject({ initial: 1_000_000, payments: [{ amount: 200_000 }] })
     expect(plan.savings[0]).toMatchObject({ target: 10_000_000, deposits: [{ amount: 2_600_000 }] })
     expect(plan.stats.notImported).toEqual(expect.arrayContaining(['log latihan (bench/lari)', 'hadiah', 'jam tentir harian']))
   })
