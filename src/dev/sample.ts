@@ -167,10 +167,10 @@ export async function loadSample(): Promise<void> {
   await db.budgets.put({ id: `#bud:${today.slice(0, 7)}:makan`, month: today.slice(0, 7), categoryId: 'makan', amount: 2_000_000 })
   await db.debts.add({
     id: createId('dbt'),
-    name: 'Utang keluarga',
-    initial: 10_000_000,
+    name: 'Contoh',
+    initial: 1_000_000,
     targetDate: '2027-09-30',
-    payments: [{ date: today, amount: 3_600_000 }],
+    payments: [{ date: today, amount: 360_000 }],
     ...stamp,
   })
   await db.savings.add({
